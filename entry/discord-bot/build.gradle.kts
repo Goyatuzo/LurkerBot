@@ -8,8 +8,8 @@ repositories {
     mavenCentral()
 }
 
-// Follows a session from a Discord event to the web app. Kept apart from `test` because it needs
-// Docker.
+// Runs the whole bot, and follows a session from the bot to the web app. Kept apart from `test`
+// because it needs Docker.
 val integrationTest: SourceSet = sourceSets.create("integrationTest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
@@ -21,12 +21,15 @@ configurations[integrationTest.runtimeOnlyConfigurationName]
     .extendsFrom(configurations.runtimeOnly.get())
 
 tasks.register<Test>("integrationTest") {
-    description = "Runs the bot and web app together against a real MongoDB. Needs Docker."
+    description = "Runs the bot and web app against a real MongoDB and a fake Discord. Needs Docker."
     group = "verification"
     testClassesDirs = integrationTest.output.classesDirs
     classpath = integrationTest.runtimeClasspath
     // Otherwise the console doesn't say that Docker is missing.
     testLogging.exceptionFormat = TestExceptionFormat.FULL
+    // Nothing listens there, so a mistake in these tests can't connect the bot to the real Discord.
+    systemProperty("https.proxyHost", "127.0.0.1")
+    systemProperty("https.proxyPort", "1")
 }
 
 // Lets `build` catch compile errors in these tests without needing Docker.
@@ -35,8 +38,7 @@ tasks.check { dependsOn(integrationTest.classesTaskName) }
 dependencies {
     implementation(project(":plyd:plyd-dependencies"))
     implementation(project(":plyd:plyd-core"))
-    implementation("dev.kord:kord-core:0.8.0-M16")
-    // Kord also brings an older kotlin-logging, in the `mu` package. Only Kord uses that one.
+    implementation(libs.kord.core)
     implementation(libs.kotlinLogging)
 
     testImplementation(libs.bundles.googleTruth)
@@ -46,6 +48,8 @@ dependencies {
     "integrationTestImplementation"(project(":entry:web"))
     "integrationTestImplementation"(testFixtures(project(":plyd:plyd-mongodb")))
     "integrationTestImplementation"(libs.ktor.server.jvm.testHost)
+    "integrationTestImplementation"(libs.ktor.server.jvm.netty)
+    "integrationTestImplementation"(libs.ktor.server.jvm.websockets)
     "integrationTestImplementation"(libs.mockK)
 }
 

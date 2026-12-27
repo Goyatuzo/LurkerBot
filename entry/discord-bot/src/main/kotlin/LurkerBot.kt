@@ -11,10 +11,12 @@ import dev.kord.core.event.user.PresenceUpdateEvent
 import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.Intents
+import dev.kord.gateway.NON_PRIVILEGED
 import dev.kord.gateway.PrivilegedIntent
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import java.time.ZoneId
+import kotlin.system.exitProcess
 
 private val logger = run {
     // Stops kotlin-logging from printing a line of its own that isn't in the logs' format. It has
@@ -27,17 +29,31 @@ suspend fun main() {
     // Session times are stored in this zone, and are only correct when it is UTC.
     logger.info { "Starting the bot. Time zone: ${ZoneId.systemDefault()}" }
 
-    val client = Kord(System.getenv("LURKER_BOT_TOKEN"))
+    // Without this, threads that Kord's HTTP client leaves behind keep a bot that has stopped or
+    // failed running for another minute, which delays its restart.
+    try {
+        runBot(connectToDiscord(System.getenv("LURKER_BOT_TOKEN")), PlydDependencies())
+    } catch (ex: Throwable) {
+        logger.error(ex) { "The bot failed" }
+        exitProcess(1)
+    }
+    exitProcess(0)
+}
 
-    val dependencies = PlydDependencies()
-
+/** Runs until the bot is disconnected for good. */
+suspend fun runBot(
+    client: Kord,
+    dependencies: PlydDependencies,
+    environment: Map<String, String> = System.getenv(),
+) {
     val gameTimer = TimerService(dependencies.timerRepository, dependencies.currentlyPlayingService)
     val userTracker = UserTracker(dependencies.userRepository)
     val gameTimeTracker = GameTimeTracker(gameTimer, userTracker)
 
     dependencies.currentlyPlayingService.clearAll()
 
-    RegisterCommands(client, userTracker, dependencies.currentlyPlayingService).initialize()
+    RegisterCommands(client, userTracker, dependencies.currentlyPlayingService, environment)
+        .initialize()
 
     client.on<PresenceUpdateEvent> { gameTimeTracker.processEvent(this) }
 
@@ -47,5 +63,5 @@ suspend fun main() {
     }
 
     @OptIn(PrivilegedIntent::class)
-    client.login { intents = Intents.nonPrivileged + Intent.GuildPresences }
+    client.login { intents = Intents.NON_PRIVILEGED + Intent.GuildPresences }
 }

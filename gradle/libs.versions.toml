@@ -2,6 +2,7 @@
 jdk = "25"
 spotlessVersion = "8.12.0"
 kotlinVersion = "2.5.0"
+kordVersion = "0.18.1"
 logbackVersion = "1.6.10"
 googleTruthVersion = "1.4.5"
 mockKVersion = "1.14.13"
@@ -10,13 +11,14 @@ ktorVersion = "3.6.3"
 testcontainersVersion = "2.0.5"
 
 [libraries]
+kord-core = { module = "dev.kord:kord-core", version.ref = "kordVersion" }
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logbackVersion" }
 googleTruth = { module = "com.google.truth:truth", version.ref = "googleTruthVersion" }
 guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 mockK = { module = "io.mockk:mockk", version.ref = "mockKVersion" }
 michaelBullResult = { module = "com.michael-bull.kotlin-result:kotlin-result", version.ref = "resultVersion" }
 mongodb-driver = { module = "org.mongodb:mongodb-driver-kotlin-sync", version = "5.17.0" }
-kotlinx-dateTime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.4.0" }
+kotlinx-dateTime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.7.1" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version = "2.0.20" }
 kotlinLogging = { module = "io.github.oshai:kotlin-logging", version = "8.0.7" }
@@ -24,6 +26,7 @@ ktor-server-jvm-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = 
 ktor-server-jvm-statusPages = { module = "io.ktor:ktor-server-status-pages-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-pebble = { module = "io.ktor:ktor-server-pebble-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-contentNegotiation = { module = "io.ktor:ktor-server-content-negotiation-jvm", version.ref = "ktorVersion" }
+ktor-server-jvm-websockets = { module = "io.ktor:ktor-server-websockets-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "ktorVersion" }
 ktor-serialization-jvm-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-testHost = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktorVersion" }

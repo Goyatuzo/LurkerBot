@@ -28,7 +28,7 @@ class RemoveMe(
         }
 
         logger.info {
-            "${interaction.invokedCommandName} was run for ${user.username}#${user.discriminator}"
+            "${interaction.invokedCommandName} was run for ${user.tag}"
         }
     }
 }

@@ -6,7 +6,7 @@ import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.discordUser.UserTracker
 import com.lurkerbot.gameTime.GameTimeTracker
 import com.lurkerbot.mockActivity
-import com.lurkerbot.mockUser
+import com.lurkerbot.testUser
 import dev.kord.common.entity.ActivityType
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Activity
@@ -175,7 +175,7 @@ class GameTimeTrackerTest {
         guildId: ULong = guildAId,
     ): PresenceUpdateEvent {
         val event = mockk<PresenceUpdateEvent>()
-        coEvery { event.getUser() } returns mockUser(userId)
+        coEvery { event.getUser() } returns testUser(userId)
         every { event.guildId } returns Snowflake(guildId)
         every { event.presence.activities } returns current
         if (old == null) {

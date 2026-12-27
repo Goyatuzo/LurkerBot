@@ -3,7 +3,7 @@ package com.lurkerbot.discordUser
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.discordUser.DiscordUserRepository
 import com.lurkerbot.core.discordUser.UserInDiscord
-import com.lurkerbot.mockUser
+import com.lurkerbot.testUser
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
@@ -14,7 +14,7 @@ class UserTrackerTest {
     private val repository = mockk<DiscordUserRepository>(relaxUnitFun = true)
     private val userTracker = UserTracker(repository)
 
-    private val user = mockUser("1234", username = "lurker", discriminator = "0042")
+    private val user = testUser("1234", username = "lurker", discriminator = "0042")
     private val storedUser =
         UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
 
