@@ -26,9 +26,9 @@ class CurrentlyPlayingServiceTest {
                 gameDetail = null,
                 gameState = null,
                 largeAssetText = null,
-                smallAssetText = null
+                smallAssetText = null,
             ),
-            serverId = "server"
+            serverId = "server",
         )
 
     @Test

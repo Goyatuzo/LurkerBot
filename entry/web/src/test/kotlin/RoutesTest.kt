@@ -115,7 +115,7 @@ class RoutesTest {
         assertHtml(
             client.get("/"),
             "<title>Lurker</title>",
-            "Track time played in a game and see stats."
+            "Track time played in a game and see stats.",
         )
     }
 
@@ -125,7 +125,7 @@ class RoutesTest {
         val current =
             CurrentlyPlaying.from(
                 TimeRecord(now, now, "Chess", "1234", null, "Endgame", null, null),
-                serverId = "server"
+                serverId = "server",
             )
         val recent =
             RecentlyPlayed("Factorio", "Nauvis", "Building", "Small", "Large", 2.25, "3 hour(s)")
@@ -140,7 +140,7 @@ class RoutesTest {
             "lurker#0042",
             "Currently playing Chess, Endgame",
             """<a href="/user/1234/Dota 2">Dota 2</a>""",
-            "<td>1.5</td>"
+            "<td>1.5</td>",
         )
         assertThat(tableCells(response.bodyAsText()))
             .containsAtLeast(
@@ -150,7 +150,7 @@ class RoutesTest {
                 "Large",
                 "Small",
                 "2.25 hours",
-                "3 hour(s)"
+                "3 hour(s)",
             )
             .inOrder()
     }
@@ -181,8 +181,8 @@ class RoutesTest {
                     byGameDetail = listOf(detail),
                     byGameState = listOf(state),
                     bySmallAsset = listOf(small),
-                    byLargeAsset = listOf(large)
-                )
+                    byLargeAsset = listOf(large),
+                ),
             )
 
         val response = client.get("/user/1234/Dota%202")
@@ -194,14 +194,14 @@ class RoutesTest {
             """<td data-label="state">Playing</td>""",
             """<td data-label="large-asset-text">lv7</td>""",
             """<td data-label="small-asset-text">Axe</td>""",
-            """<td data-label="time-played">1.5</td>"""
+            """<td data-label="time-played">1.5</td>""",
         )
         val charts =
             mapOf(
                 "gameDetailsData" to detail,
                 "gameStateData" to state,
                 "smallAssetData" to small,
-                "largeAssetData" to large
+                "largeAssetData" to large,
             )
         charts.forEach { (name, expected) ->
             val chart = chartData(response.bodyAsText(), name)
@@ -271,7 +271,7 @@ class RoutesTest {
         assertLastTwoWeeks(from::captured) {
             assertJson(
                 client.get("/api/user/1234/Dota%202"),
-                """[{"time":1.5,"state":"Playing","detail":null,"smallAsset":"Axe","largeAsset":null}]"""
+                """[{"time":1.5,"state":"Playing","detail":null,"smallAsset":"Axe","largeAsset":null}]""",
             )
         }
         verify(exactly = 1) {

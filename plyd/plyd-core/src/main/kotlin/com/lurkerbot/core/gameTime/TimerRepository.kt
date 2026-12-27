@@ -14,7 +14,7 @@ interface TimerRepository {
     fun getSummedGameTimeRecordsFor(
         userId: String,
         gameName: String,
-        from: LocalDateTime
+        from: LocalDateTime,
     ): List<GameTimeDetailedSum>
 
     fun mostRecentEntries(userId: String, count: Int): List<TimeRecord>

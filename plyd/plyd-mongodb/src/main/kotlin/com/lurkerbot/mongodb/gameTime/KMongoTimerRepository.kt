@@ -36,16 +36,16 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
                             listOf(
                                 "subtract".projection from
                                     listOf(TimeRecord::sessionEnd, TimeRecord::sessionBegin),
-                                3600000
+                                3600000,
                             )),
-                    GameTimeSum::date first (TimeRecord::sessionEnd)
+                    GameTimeSum::date first (TimeRecord::sessionEnd),
                 ),
                 sort(descending(GameTimeSum::time)),
                 project(
                     GameTimeSum::gameName from "_id".projection,
                     GameTimeSum::date from GameTimeSum::date,
-                    GameTimeSum::time from GameTimeSum::time
-                )
+                    GameTimeSum::time from GameTimeSum::time,
+                ),
             )
             .toList()
 
@@ -61,7 +61,7 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
                             (MongoOperator.dateToString from
                                 (combine(
                                     "format" from dateFormat,
-                                    "date" from TimeRecord::sessionEnd
+                                    "date" from TimeRecord::sessionEnd,
                                 ))),
                     ),
                     GameTimeSum::time sum
@@ -69,7 +69,7 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
                             listOf(
                                 "subtract".projection from
                                     listOf(TimeRecord::sessionEnd, TimeRecord::sessionBegin),
-                                3600000
+                                3600000,
                             )),
                 ),
                 sort(descending(GameTimeSum::time)),
@@ -79,11 +79,11 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
                         ("dateFromString".projection from
                             (combine(
                                 "format" from dateFormat,
-                                "dateString" from "_id.sessionEnd".projection
+                                "dateString" from "_id.sessionEnd".projection,
                             ))),
                     GameTimeSum::time from GameTimeSum::time,
-                    excludeId()
-                )
+                    excludeId(),
+                ),
             )
 
         return getCollection().aggregate(queries, GameTimeSum::class.java).toList()
@@ -92,30 +92,30 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
     override fun getSummedGameTimeRecordsFor(
         userId: String,
         gameName: String,
-        from: LocalDateTime
+        from: LocalDateTime,
     ): List<GameTimeDetailedSum> =
         getCollection()
             .aggregate<GameTimeDetailedSum>(
                 match(
                     TimeRecord::userId eq userId,
                     TimeRecord::gameName eq gameName,
-                    TimeRecord::sessionEnd gte from
+                    TimeRecord::sessionEnd gte from,
                 ),
                 group(
                     fields(
                         TimeRecord::gameDetail from TimeRecord::gameDetail,
                         TimeRecord::gameState from TimeRecord::gameState,
                         TimeRecord::smallAssetText from TimeRecord::smallAssetText,
-                        TimeRecord::largeAssetText from TimeRecord::largeAssetText
+                        TimeRecord::largeAssetText from TimeRecord::largeAssetText,
                     ),
                     GameTimeDetailedSum::time sum
                         ("divide".projection from
                             listOf(
                                 "subtract".projection from
                                     listOf(TimeRecord::sessionEnd, TimeRecord::sessionBegin),
-                                3600000
+                                3600000,
                             )),
-                    GameTimeDetailedSum::detail first TimeRecord::gameDetail
+                    GameTimeDetailedSum::detail first TimeRecord::gameDetail,
                 ),
                 sort(descending(GameTimeSum::time)),
                 project(
@@ -125,9 +125,9 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
                         GameTimeDetailedSum::smallAsset to "_id.smallAssetText".projection,
                         GameTimeDetailedSum::detail to "_id.gameDetail".projection,
                         GameTimeDetailedSum::largeAsset to "_id.largeAssetText".projection,
-                        GameTimeDetailedSum::time to GameTimeDetailedSum::time
-                    )
-                )
+                        GameTimeDetailedSum::time to GameTimeDetailedSum::time,
+                    ),
+                ),
             )
             .toList()
 
@@ -136,7 +136,7 @@ class KMongoTimerRepository(private val mongoClient: MongoClient) : TimerReposit
             .aggregate<TimeRecord>(
                 match(TimeRecord::userId eq userId),
                 sort(descending(TimeRecord::sessionEnd)),
-                limit(count)
+                limit(count),
             )
             .toList()
 }

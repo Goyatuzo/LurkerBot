@@ -7,6 +7,14 @@ repositories {
     mavenCentral()
 }
 
+subprojects {
+    plugins.withId("org.jetbrains.kotlin.jvm") {
+        configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
+            jvmToolchain(rootProject.libs.versions.jdk.get().toInt())
+        }
+    }
+}
+
 configure<com.diffplug.gradle.spotless.SpotlessExtension> {
     kotlin {
         target("**/src/**/*.kt")

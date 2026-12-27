@@ -10,7 +10,7 @@ The sibling project [LurkerSite](https://github.com/Goyatuzo/LurkerSite) (usuall
 
 ## Commands
 
-CI, Docker and Heroku all use JDK 11.
+The build uses JDK 25 (`jdk` in `gradle/libs.versions.toml`), which Gradle downloads if needed. Gradle itself needs JDK 17 or later to start. When changing the version, also change CI and the `Dockerfile`.
 
 ```sh
 ./gradlew build            # Compile, spotlessCheck and unit tests. CI runs this and integrationTest on every PR
@@ -24,7 +24,10 @@ CI, Docker and Heroku all use JDK 11.
 # Integration tests: run the MongoDB code against a real database. Needs Docker; not part of `build`
 ./gradlew integrationTest
 
-# Run the bot (there is no Gradle `run` task for it)
+# Run the bot
+./gradlew :entry:discord-bot:run
+
+# Build it as a single jar, which needs Java 25 or later to run
 ./gradlew :entry:discord-bot:fatJar
 java -jar entry/discord-bot/build/libs/lurkerbot-bot-fat.jar
 

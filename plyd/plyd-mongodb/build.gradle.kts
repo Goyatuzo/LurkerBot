@@ -10,7 +10,7 @@ repositories {
 }
 
 // Kept apart from `test` because these need Docker.
-val integrationTest: SourceSet by sourceSets.creating {
+val integrationTest: SourceSet = sourceSets.create("integrationTest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
 }
@@ -43,5 +43,5 @@ dependencies {
     testFixturesApi(libs.testcontainers.mongodb)
     testFixturesApi(libs.googleTruth)
 
-    "integrationTestImplementation"(testFixtures(project))
+    "integrationTestImplementation"(testFixtures(project(":plyd:plyd-mongodb")))
 }

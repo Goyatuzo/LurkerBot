@@ -15,11 +15,11 @@ class PageService(
     private val gameTimeService: GameTimeService,
     private val timerRepository: TimerRepository,
     private val timeSummaryService: TimeSummaryService,
-    private val currentlyPlayingService: CurrentlyPlayingService
+    private val currentlyPlayingService: CurrentlyPlayingService,
 ) {
     fun getUserTimeStatsByDiscordId(
         userId: String,
-        from: LocalDateTime
+        from: LocalDateTime,
     ): Result<UserTimeStats, DomainError> = binding {
         val userInfo = userService.getUserByDiscordId(userId).bind()
         val gameTimeStats = gameTimeService.getTimesForDiscordUserById(userId, from)
@@ -32,7 +32,7 @@ class PageService(
 
     private fun groupTimeByProperty(
         stats: List<GameTimeDetailedSum>,
-        keySelector: (GameTimeDetailedSum) -> String?
+        keySelector: (GameTimeDetailedSum) -> String?,
     ): List<TimeGraphData> =
         stats
             .groupBy(keySelector)
@@ -45,7 +45,7 @@ class PageService(
     fun getTimesForDiscordUserByIdAndGame(
         userId: String,
         gameName: String,
-        from: LocalDateTime
+        from: LocalDateTime,
     ): Result<UserTimeStatsByGame, DomainError> =
         userService.getUserByDiscordId(userId).andThen { userInfo ->
             val stats = timerRepository.getSummedGameTimeRecordsFor(userId, gameName, from)
@@ -63,8 +63,8 @@ class PageService(
                     byGameDetail = groupedByDetail,
                     byGameState = groupedByState,
                     bySmallAsset = groupedBySmallAsset,
-                    byLargeAsset = groupedByLargeAsset
-                )
+                    byLargeAsset = groupedByLargeAsset,
+                ),
             )
         }
 }

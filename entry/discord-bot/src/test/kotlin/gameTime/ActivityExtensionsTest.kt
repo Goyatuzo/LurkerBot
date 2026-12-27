@@ -12,7 +12,7 @@ class ActivityExtensionsTest {
         details: String? = "SR",
         state: String? = "In Game",
         smallText: String? = "Caitlyn",
-        largeText: String? = "lv18"
+        largeText: String? = "lv18",
     ): Activity = mockActivity(ActivityType.Game, name, details, state, smallText, largeText)
 
     /** Kord always returns an `Assets` object, whose text is null when Discord sent no assets. */

@@ -28,7 +28,7 @@ class KMongoCurrentlyPlayingRepository(private val mongoClient: MongoClient) :
         collection.replaceOne(
             CurrentlyPlaying::userId eq currentlyPlaying.userId,
             currentlyPlaying,
-            upsert
+            upsert,
         )
         logger.info { "Saved currently playing: $currentlyPlaying" }
     }

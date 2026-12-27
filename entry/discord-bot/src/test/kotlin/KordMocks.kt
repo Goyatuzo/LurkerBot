@@ -14,7 +14,7 @@ fun mockActivity(
     gameDetails: String? = null,
     gameState: String? = null,
     smallTextAsset: String? = null,
-    largeTextAsset: String? = null
+    largeTextAsset: String? = null,
 ): Activity {
     val mockedAssets = mockk<Activity.Assets>()
     every { mockedAssets.smallText } returns smallTextAsset
@@ -34,7 +34,7 @@ fun mockUser(
     userId: String,
     username: String = "user",
     discriminator: String = "0001",
-    isBot: Boolean = false
+    isBot: Boolean = false,
 ): User {
     val mocked = mockk<User>()
     every { mocked.id } returns Snowflake(userId)

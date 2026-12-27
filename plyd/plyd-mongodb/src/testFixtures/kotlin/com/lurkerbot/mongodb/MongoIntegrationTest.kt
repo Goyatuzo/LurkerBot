@@ -31,7 +31,7 @@ abstract class MongoIntegrationTest {
         gameDetail: String? = "Ranked",
         gameState: String? = "Playing",
         largeAssetText: String? = "lv7",
-        smallAssetText: String? = "Axe"
+        smallAssetText: String? = "Axe",
     ) =
         TimeRecord(
             sessionBegin,
@@ -41,7 +41,7 @@ abstract class MongoIntegrationTest {
             gameDetail,
             gameState,
             largeAssetText,
-            smallAssetText
+            smallAssetText,
         )
 
     companion object {

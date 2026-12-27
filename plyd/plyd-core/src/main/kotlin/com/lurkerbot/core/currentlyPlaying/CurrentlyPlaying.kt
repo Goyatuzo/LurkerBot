@@ -12,7 +12,7 @@ internal constructor(
     val gameDetail: String?,
     val gameState: String?,
     val largeAssetText: String?,
-    val smallAssetText: String?
+    val smallAssetText: String?,
 ) {
     companion object {
         fun from(timeRecord: TimeRecord, serverId: String): CurrentlyPlaying =
@@ -24,7 +24,7 @@ internal constructor(
                 gameState = timeRecord.gameState,
                 smallAssetText = timeRecord.smallAssetText,
                 largeAssetText = timeRecord.largeAssetText,
-                sessionBegin = timeRecord.sessionBegin
+                sessionBegin = timeRecord.sessionBegin,
             )
     }
 }

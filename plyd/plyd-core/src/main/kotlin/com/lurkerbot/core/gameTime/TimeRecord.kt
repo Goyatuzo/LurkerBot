@@ -11,7 +11,7 @@ data class TimeRecord(
     val gameDetail: String?,
     val gameState: String?,
     val largeAssetText: String?,
-    val smallAssetText: String?
+    val smallAssetText: String?,
 ) {
     companion object {
         fun from(currentlyPlaying: CurrentlyPlaying) =
@@ -23,7 +23,7 @@ data class TimeRecord(
                 smallAssetText = currentlyPlaying.smallAssetText,
                 largeAssetText = currentlyPlaying.largeAssetText,
                 sessionBegin = currentlyPlaying.sessionBegin,
-                sessionEnd = LocalDateTime.now()
+                sessionEnd = LocalDateTime.now(),
             )
     }
 }

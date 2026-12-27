@@ -9,6 +9,6 @@ class GameTimeService(private val timerRepository: TimerRepository) {
     fun getTimesForDiscordUserByIdAndGame(
         discordUserId: String,
         gameName: String,
-        from: LocalDateTime
+        from: LocalDateTime,
     ) = timerRepository.getSummedGameTimeRecordsFor(discordUserId, gameName, from)
 }

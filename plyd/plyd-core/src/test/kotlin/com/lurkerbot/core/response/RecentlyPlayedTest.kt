@@ -27,7 +27,7 @@ class RecentlyPlayedTest {
 
     private fun record(
         endedAgo: Duration = Duration.ZERO,
-        played: Duration = Duration.ofHours(1)
+        played: Duration = Duration.ofHours(1),
     ): TimeRecord {
         val sessionEnd = now.minus(endedAgo)
 
@@ -39,7 +39,7 @@ class RecentlyPlayedTest {
             gameDetail = "detail",
             gameState = "state",
             largeAssetText = "large",
-            smallAssetText = "small"
+            smallAssetText = "small",
         )
     }
 
@@ -76,8 +76,8 @@ class RecentlyPlayedTest {
                     smallAssetText = "small",
                     largeAssetText = "large",
                     timePlayed = 1.0,
-                    playedAgo = "0 second(s)"
-                )
+                    playedAgo = "0 second(s)",
+                ),
             )
     }
 }

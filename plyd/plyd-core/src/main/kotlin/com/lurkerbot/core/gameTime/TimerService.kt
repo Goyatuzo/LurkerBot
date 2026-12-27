@@ -13,14 +13,14 @@ import mu.KotlinLogging
 
 class TimerService(
     private val timerRepository: TimerRepository,
-    private val currentlyPlayingService: CurrentlyPlayingService
+    private val currentlyPlayingService: CurrentlyPlayingService,
 ) {
     private val logger = KotlinLogging.logger {}
 
     fun beginLogging(
         userId: String,
         guildId: String,
-        record: TimeRecord
+        record: TimeRecord,
     ): Result<Unit, DomainError> =
         if (currentlyPlayingService.isUserCurrentlyPlayingById(userId)) {
             Err(GameIsAlreadyLogging(userId, record))
@@ -36,7 +36,7 @@ class TimerService(
     fun endLogging(
         userId: String,
         guildId: String,
-        at: LocalDateTime = LocalDateTime.now()
+        at: LocalDateTime = LocalDateTime.now(),
     ): Result<Unit, DomainError> =
         currentlyPlayingService.getByUserId(userId).andThen { currentlyPlaying ->
             if (currentlyPlaying.serverId == guildId) {

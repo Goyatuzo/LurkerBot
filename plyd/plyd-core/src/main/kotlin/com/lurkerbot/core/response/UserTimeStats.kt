@@ -9,14 +9,14 @@ private constructor(
     val userInfo: UserInDiscord,
     val gameTimeSum: List<GameTimeSum>,
     val mostRecent: List<RecentlyPlayed>,
-    val currentlyPlaying: CurrentlyPlaying?
+    val currentlyPlaying: CurrentlyPlaying?,
 ) {
     companion object {
         fun of(
             userInfo: UserInDiscord,
             gameTimeSum: List<GameTimeSum>,
             mostRecent: List<RecentlyPlayed>,
-            currentlyPlaying: CurrentlyPlaying?
+            currentlyPlaying: CurrentlyPlaying?,
         ) = UserTimeStats(userInfo, gameTimeSum, mostRecent, currentlyPlaying)
     }
 }

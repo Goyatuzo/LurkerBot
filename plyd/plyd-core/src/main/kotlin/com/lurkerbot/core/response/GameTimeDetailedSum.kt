@@ -6,5 +6,5 @@ data class GameTimeDetailedSum(
     val state: String?,
     val detail: String?,
     val smallAsset: String?,
-    val largeAsset: String?
+    val largeAsset: String?,
 )
