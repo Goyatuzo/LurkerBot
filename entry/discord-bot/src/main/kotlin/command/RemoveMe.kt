@@ -1,11 +1,15 @@
 package com.lurkerbot.command
 
+import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.discordUser.UserTracker
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.ApplicationCommandInteraction
 import mu.KotlinLogging
 
-class RemoveMe(private val userTracker: UserTracker) : BotCommand {
+class RemoveMe(
+    private val userTracker: UserTracker,
+    private val currentlyPlayingService: CurrentlyPlayingService
+) : BotCommand {
     private val logger = KotlinLogging.logger {}
 
     override val name: String = "remove-me"
@@ -15,6 +19,8 @@ class RemoveMe(private val userTracker: UserTracker) : BotCommand {
     override suspend fun invoke(interaction: ApplicationCommandInteraction) {
         val user = interaction.user.asUserOrNull()
         userTracker.removeUser(user)
+        // New presence events are ignored from here on, so nothing else would close the session.
+        currentlyPlayingService.removeByUserId(user.id.toString())
 
         interaction.respondEphemeral {
             content =

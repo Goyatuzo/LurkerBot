@@ -59,6 +59,7 @@ Things that depend on this flow:
 
 - Discord sends one presence event per guild shared with the user. `currently_playing` holds one entry per user, tagged with the guild that opened it. Events from other guilds return `GameIsAlreadyLogging` or `LoggingInDifferentServer`, which is expected and prevents double counting.
 - The bot drops `currently_playing` at startup and rebuilds it from live presences on `ReadyEvent`, so sessions open during a restart lose their earlier time.
+- `/remove-me` discards the user's open session, and `/add-me` discards any left over from before the user opted in. `/add-me` doesn't open a session: a game already in progress is recorded from the next presence update.
 - `UserTracker` caches tracked and untracked users in memory. Editing `discord_db_user` directly may not take effect until the bot restarts.
 
 ### Shared database
