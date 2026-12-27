@@ -50,3 +50,11 @@ USER lurkerbot
 COPY --from=build /src/entry/web/build/libs/lurkerbot-web-fat.jar lurkerbot-web.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-Duser.timezone=UTC", "-jar", "lurkerbot-web.jar"]
+
+# Last, because the revision changes with every commit. `source` links the package to the repository
+# on GitHub. `version` replaces the one of the base image, which is Ubuntu's.
+ARG REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/Goyatuzo/LurkerBot" \
+      org.opencontainers.image.description="Web app that shows the game times recorded by LurkerBot" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.version="$REVISION"

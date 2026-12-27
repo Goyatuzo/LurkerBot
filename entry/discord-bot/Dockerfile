@@ -49,3 +49,11 @@ ENV TZ=UTC
 USER lurkerbot
 COPY --from=build /src/entry/discord-bot/build/libs/lurkerbot-bot-fat.jar lurkerbot-bot.jar
 ENTRYPOINT ["java", "-Duser.timezone=UTC", "-jar", "lurkerbot-bot.jar"]
+
+# Last, because the revision changes with every commit. `source` links the package to the repository
+# on GitHub. `version` replaces the one of the base image, which is Ubuntu's.
+ARG REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/Goyatuzo/LurkerBot" \
+      org.opencontainers.image.description="Discord bot that records how long people play each game" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.version="$REVISION"

@@ -1,0 +1,24 @@
+# For running the published bot on a server. Reads its settings from .env in the same directory; see
+# "Running it in production" in README.md. The web app has its own file and can run without this one.
+name: lurkerbot-production-bot
+
+services:
+  bot:
+    image: ghcr.io/goyatuzo/lurkerbot-bot:${LURKERBOT_TAG:-latest}
+    # Two bots at once would lose sessions or record them twice. Docker allows a name only once, so
+    # this keeps a second one from starting on this server. When updating, Compose stops the old
+    # container before it starts the new one.
+    container_name: lurkerbot-bot
+    environment:
+      env: PRODUCTION
+      LURKER_BOT_TOKEN: ${LURKER_BOT_TOKEN:?set it in the .env file next to docker-compose.yml}
+      LURKER_BOT_DB: ${LURKER_BOT_DB:?set it in the .env file next to docker-compose.yml}
+    # Lets LURKER_BOT_DB use host.docker.internal for a database on the server itself
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

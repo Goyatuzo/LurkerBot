@@ -13,7 +13,7 @@ The sibling project [LurkerSite](https://github.com/Goyatuzo/LurkerSite) (usuall
 The build uses JDK 25 (`jdk` in `gradle/libs.versions.toml`), which Gradle downloads if needed. Gradle itself needs JDK 17 or later to start. When changing the version, also change CI and both Dockerfiles.
 
 ```sh
-./gradlew build            # Compile, spotlessCheck and unit tests. CI runs this and integrationTest on every PR
+./gradlew build            # Compile, spotlessCheck and unit tests. CI runs this and integrationTest on every PR and before publishing
 ./gradlew spotlessApply    # Fix formatting (ktfmt, kotlinlang style); build fails on violations
 
 # Tests for one module, class or method
@@ -87,7 +87,7 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 
 Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. The JUnit 5 entries in the version catalog are unused and `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
 
-Two modules have an `integrationTest` source set, which uses Testcontainers to run against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs them on every PR.
+Two modules have an `integrationTest` source set, which uses Testcontainers to run against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs them on every PR and before publishing.
 
 - `plyd-mongodb`: the repositories, and `LurkerSiteContractTest`, which pins the stored documents LurkerSite reads.
 - `discord-bot`: `SessionEndToEndTest`, which runs the bot and web app together with only Discord faked.
@@ -99,4 +99,9 @@ Two modules have an `integrationTest` source set, which uses Testcontainers to r
 - Both images set the time zone to UTC (see [Shared database](#shared-database)). Each app logs its time zone at startup.
 - Logs go to stdout at INFO, with times in UTC. What users play is only logged at DEBUG, so that `docker logs` doesn't become a second play history.
 - `docker-compose.yml` is for local use, so it doesn't set `env`. Don't add `PRODUCTION` there.
-- CI builds both images on every PR and smoke-tests them through Compose, without a real bot token.
+- `main.yml` builds both images on every PR and smoke-tests them through Compose, without a real bot token.
+- `publish.yml` runs on every push to `main` and on tags like `v1.2.3`. It calls `main.yml`, then pushes the same images it tested to `ghcr.io/goyatuzo/lurkerbot-bot` and `ghcr.io/goyatuzo/lurkerbot-web`: a push to `main` as the full commit SHA and `latest`, a tag as `1.2.3` only. `latest` only moves if the commit is still the newest on `main`.
+- The images are built without a cache shared between runs. If one is added, it must not be one that pull requests can write to.
+- `production/bot` and `production/web` each have a Compose file and `.env.example` for running that app's published image on a server. They are separate on purpose: each has its own project name, settings and `LURKERBOT_TAG`, and works without the other. Neither includes a database.
+- The two apps can therefore run different versions against the same database. Keep changes to stored data readable by the version before.
+- Only one bot may run per token. The fixed `container_name` prevents a second one on the same server, so don't remove it. Local Compose reads `LURKER_BOT_DEV_TOKEN` and production `LURKER_BOT_TOKEN`, so that neither picks up the other's.
