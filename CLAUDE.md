@@ -1,0 +1,84 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+LurkerBot is a Discord bot (Kotlin, Kord) that listens to presence updates and records how long opted-in users play each game in MongoDB. Users opt in and out with the `/add-me` and `/remove-me` slash commands.
+
+The sibling project [LurkerSite](https://github.com/Goyatuzo/LurkerSite) (usually checked out at `../LurkerSite`) is a Flask app that reads the same database and shows the data to users. See [Shared database](#shared-database) before changing anything that is persisted.
+
+## Commands
+
+CI, Docker and Heroku all use JDK 11.
+
+```sh
+./gradlew build            # What CI runs on every PR: compile, spotlessCheck, all tests
+./gradlew spotlessApply    # Fix formatting (ktfmt, kotlinlang style); build fails on violations
+
+# Tests for one module, class or method
+./gradlew :plyd:plyd-core:test
+./gradlew :plyd:plyd-core:test --tests "com.lurkerbot.core.gameTime.TimerServiceTest"
+./gradlew :entry:discord-bot:test --tests "*GameTimeTrackerTest.A bot doesn't call anything"
+
+# Run the bot (there is no Gradle `run` task for it)
+./gradlew :entry:discord-bot:fatJar
+java -jar entry/discord-bot/build/libs/lurkerbot-bot-fat.jar
+
+# Run the web app on port 8080 (override with PORT); -Pdevelopment turns on Ktor development mode
+./gradlew :entry:web:run -Pdevelopment
+
+docker compose up -d       # Local MongoDB on 27017 (user / password)
+```
+
+Environment variables:
+
+- `LURKER_BOT_DB`: MongoDB connection string, required by both the bot and the web app. For the compose database: `mongodb://user:password@localhost:27017`.
+- `LURKER_BOT_TOKEN`: Discord bot token. The bot needs the privileged Presence intent.
+- `env`: when set to `PRODUCTION`, slash commands are registered globally. Otherwise they are registered per guild. Either way, startup first deletes all of the application's existing global and guild commands, so don't run a dev build with the production token.
+
+## Architecture
+
+Gradle multi-module project; dependency versions live in `gradle/libs.versions.toml`.
+
+- `plyd/plyd-core`: domain models, services and repository **interfaces**. It knows nothing about Discord or MongoDB.
+- `plyd/plyd-mongodb`: KMongo implementations of those interfaces.
+- `plyd/plyd-dependencies`: `PlydDependencies`, the hand-written wiring that builds the Mongo client, repositories and services. Register new services here.
+- `entry/discord-bot`: Kord event handlers and slash commands. New commands implement `BotCommand` and are added to the list in `RegisterCommands`.
+- `entry/web`: Ktor and Pebble app with JSON endpoints and server-rendered user pages. It overlaps with LurkerSite but is separate from it.
+
+Services report expected failures as `Result<T, DomainError>` from `com.michael-bull.kotlin-result` (not `kotlin.Result`), with the error types in `core/error/ServiceError.kt`.
+
+### How a session is recorded
+
+1. `GameTimeTracker` (discord-bot) receives a `PresenceUpdateEvent`, ignores untracked users and bots, and picks the first activity of type `Game`.
+2. If the game stopped, or its name, details, state or asset text changed (`sameActivityAs`), it calls `TimerService.endLogging`. If a game is active, it then calls `beginLogging`. One sitting therefore produces many `game_time` records, one per distinct presence state.
+3. `beginLogging` stores the open session in `currently_playing`. `endLogging` removes it and inserts a finished `TimeRecord` into `game_time`, dropping sessions shorter than 5 seconds.
+
+Things that depend on this flow:
+
+- Discord sends one presence event per guild shared with the user. `currently_playing` holds one entry per user, tagged with the guild that opened it. Events from other guilds return `GameIsAlreadyLogging` or `LoggingInDifferentServer`, which is expected and prevents double counting.
+- The bot drops `currently_playing` at startup and rebuilds it from live presences on `ReadyEvent`, so sessions open during a restart lose their earlier time.
+- `UserTracker` caches tracked and untracked users in memory. Editing `discord_db_user` directly may not take effect until the bot restarts.
+
+### Shared database
+
+Both projects use the `lurker-bot` database. LurkerBot is the only writer; LurkerSite has no shared schema or types and queries these fields by name in raw aggregation pipelines.
+
+| Collection | Model | Read by LurkerSite |
+| --- | --- | --- |
+| `game_time` | `TimeRecord` | yes |
+| `discord_db_user` | `UserInDiscord` | yes |
+| `currently_playing` | `CurrentlyPlaying` | no |
+
+- Kotlin property names are the stored field names. Renaming a property on `TimeRecord` or `UserInDiscord` breaks LurkerSite and orphans existing documents, so make matching changes in both repositories.
+- Timestamps are `LocalDateTime.now()`, and KMongo stores that wall-clock value as if it were UTC. LurkerSite also treats it as UTC, so the bot has to run with its time zone set to UTC for times to be correct.
+
+## Testing
+
+Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. The JUnit 5 entries in the version catalog are unused and `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
+
+## Deployment
+
+- The `Dockerfile` builds only the web app. The bot's stages are commented out.
+- The `Procfile` points at `web-0.0.1.jar`, which the current build does not produce (it produces `web.jar` and `lurkerbot-web-fat.jar`).
