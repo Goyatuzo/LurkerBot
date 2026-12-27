@@ -14,6 +14,7 @@ class RegisterCommands(
     private val client: Kord,
     userTracker: UserTracker,
     currentlyPlayingService: CurrentlyPlayingService,
+    private val environment: Map<String, String>,
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -36,7 +37,7 @@ class RegisterCommands(
             }
         }
 
-        if (System.getenv("env") == "PRODUCTION") {
+        if (environment["env"] == "PRODUCTION") {
             client.createGlobalApplicationCommands {
                 listOfCommands.forEach {
                     input(it.name, it.description)

@@ -5,7 +5,7 @@ import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.core.discordUser.DiscordUserRepository
 import com.lurkerbot.core.discordUser.UserInDiscord
 import com.lurkerbot.discordUser.UserTracker
-import com.lurkerbot.mockUser
+import com.lurkerbot.testUser
 import dev.kord.common.entity.MessageFlag
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -51,7 +51,7 @@ class CommandsTest {
         every { mocked.applicationId } returns Snowflake("2")
         every { mocked.token } returns "token"
         every { mocked.kord } returns kord
-        every { mocked.user } returns mockUser("1234", username = "lurker", discriminator = "0042")
+        every { mocked.user } returns testUser("1234", username = "lurker", discriminator = "0042")
 
         return mocked
     }
@@ -74,6 +74,18 @@ class CommandsTest {
             assertThat(userTracker.userIsBeingTracked("1234")).isTrue()
             assertThat(reply().content.value).isEqualTo("You are now tracked as **lurker#0042**")
             assertThat(reply().flags.value!!.contains(MessageFlag.Ephemeral)).isTrue()
+        }
+
+    @Test
+    fun `add-me leaves the number out for accounts with the newer kind of username`() =
+        runBlocking<Unit> {
+            every { repository.getUserInDiscord("1234") } returns null
+            every { interaction.user } returns
+                testUser("1234", username = "lurker", discriminator = "0")
+
+            AddMe(userTracker, currentlyPlayingService).invoke(interaction)
+
+            assertThat(reply().content.value).isEqualTo("You are now tracked as **lurker**")
         }
 
     @Test

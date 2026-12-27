@@ -2,9 +2,11 @@ package com.lurkerbot
 
 import dev.kord.common.entity.ActivityType
 import dev.kord.common.entity.Snowflake
+import dev.kord.common.entity.optional.Optional
+import dev.kord.common.entity.optional.OptionalBoolean
+import dev.kord.core.cache.data.UserData
 import dev.kord.core.entity.Activity
 import dev.kord.core.entity.User
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 
@@ -30,18 +32,19 @@ fun mockActivity(
     return mocked
 }
 
-fun mockUser(
+/** A real Kord user, so names are worked out the way Kord does it. */
+fun testUser(
     userId: String,
     username: String = "user",
     discriminator: String = "0001",
     isBot: Boolean = false,
-): User {
-    val mocked = mockk<User>()
-    every { mocked.id } returns Snowflake(userId)
-    every { mocked.username } returns username
-    every { mocked.discriminator } returns discriminator
-    every { mocked.isBot } returns isBot
-    coEvery { mocked.asUserOrNull() } returns mocked
-
-    return mocked
-}
+): User =
+    User(
+        UserData(
+            id = Snowflake(userId),
+            username = username,
+            discriminator = Optional.Value(discriminator),
+            bot = OptionalBoolean.Value(isBot),
+        ),
+        kord = mockk(relaxed = true),
+    )

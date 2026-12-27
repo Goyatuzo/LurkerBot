@@ -90,7 +90,11 @@ Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), 
 Two modules have an `integrationTest` source set, which uses Testcontainers to run against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs them on every PR and before publishing.
 
 - `plyd-mongodb`: the repositories, and `LurkerSiteContractTest`, which pins the stored documents LurkerSite reads.
-- `discord-bot`: `SessionEndToEndTest`, which runs the bot and web app together with only Discord faked.
+- `discord-bot`:
+  - `SessionEndToEndTest` runs the bot's session code and the web app together, with mocks for Kord's events.
+  - `DiscordEndToEndTest` runs the whole bot, with the real Kord, against `FakeDiscord`, a local HTTP and gateway server. What it sends was written from Discord's documentation, not recorded, so passing doesn't prove that the real Discord behaves the same. The tests have no way to reach the real Discord: the task sends every other HTTPS connection to a closed port.
+
+The two `discord-bot` tests share a classpath with the web app, so there Kord runs with the web app's newer Ktor and coroutines versions.
 
 ## Deployment
 

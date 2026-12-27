@@ -26,11 +26,11 @@ class AddMe(
         userTracker.addUser(user)
 
         interaction.respondEphemeral {
-            content = "You are now tracked as **${user.username}#${user.discriminator}**"
+            content = "You are now tracked as **${user.tag}**"
         }
 
         logger.info {
-            "${interaction.invokedCommandName} was run for ${user.username}#${user.discriminator}"
+            "${interaction.invokedCommandName} was run for ${user.tag}"
         }
     }
 }
