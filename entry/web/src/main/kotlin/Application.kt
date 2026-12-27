@@ -17,8 +17,11 @@ fun main(args: Array<String>): Unit = io.ktor.server.netty.EngineMain.main(args)
 // from marking it
 // as unused.
 fun Application.module() {
-    val dependencies = PlydDependencies()
+    configureWebApp(PlydDependencies())
+}
 
+/** Everything the web app serves. Separate from [module] so tests can pass their own database. */
+fun Application.configureWebApp(dependencies: PlydDependencies) {
     configureRouting()
     configureTemplating()
     configureSerialization()
