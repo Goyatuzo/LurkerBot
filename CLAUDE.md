@@ -82,7 +82,10 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 
 Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. The JUnit 5 entries in the version catalog are unused and `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
 
-`plyd-mongodb` has an `integrationTest` source set, which uses Testcontainers to run the repositories against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs it on every PR.
+Two modules have an `integrationTest` source set, which uses Testcontainers to run against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs them on every PR.
+
+- `plyd-mongodb`: the repositories, and `LurkerSiteContractTest`, which pins the stored documents LurkerSite reads.
+- `discord-bot`: `SessionEndToEndTest`, which runs the bot and web app together with only Discord faked.
 
 ## Deployment
 

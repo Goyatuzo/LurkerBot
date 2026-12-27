@@ -2,6 +2,7 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 
 plugins {
     alias(libs.plugins.kotlin)
+    `java-test-fixtures`
 }
 
 repositories {
@@ -37,6 +38,10 @@ dependencies {
     implementation(libs.kotlinLogging)
     implementation(libs.kotlinx.dateTime)
 
-    "integrationTestImplementation"(libs.testcontainers.mongodb)
-    "integrationTestImplementation"(libs.googleTruth)
+    testFixturesApi(project(":plyd:plyd-core"))
+    testFixturesApi(libs.kmongo)
+    testFixturesApi(libs.testcontainers.mongodb)
+    testFixturesApi(libs.googleTruth)
+
+    "integrationTestImplementation"(testFixtures(project))
 }

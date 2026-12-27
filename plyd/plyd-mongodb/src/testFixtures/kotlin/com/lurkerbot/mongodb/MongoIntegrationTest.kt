@@ -11,6 +11,7 @@ import org.testcontainers.mongodb.MongoDBContainer
 
 /** Gives each test an empty `lurker-bot` database in a MongoDB container shared by all tests. */
 abstract class MongoIntegrationTest {
+    protected val connectionString: String = sharedConnectionString
     protected val mongoClient: MongoClient = sharedClient
 
     @Before
@@ -47,10 +48,12 @@ abstract class MongoIntegrationTest {
         private const val DATABASE = "lurker-bot"
 
         // Testcontainers removes the container when the JVM exits.
-        private val sharedClient: MongoClient by lazy {
+        private val sharedConnectionString: String by lazy {
             // Keep the version in step with docker-compose.yml.
-            val container = MongoDBContainer("mongo:5.0.11").apply { start() }
-            KMongo.createClient(container.connectionString)
+            MongoDBContainer("mongo:5.0.11").apply { start() }.connectionString
+        }
+        private val sharedClient: MongoClient by lazy {
+            KMongo.createClient(sharedConnectionString)
         }
     }
 }
