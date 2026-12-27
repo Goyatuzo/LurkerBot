@@ -48,7 +48,7 @@ Environment variables:
 Gradle multi-module project; dependency versions live in `gradle/libs.versions.toml`.
 
 - `plyd/plyd-core`: domain models, services and repository **interfaces**. It knows nothing about Discord or MongoDB.
-- `plyd/plyd-mongodb`: KMongo implementations of those interfaces.
+- `plyd/plyd-mongodb`: implementations of those interfaces with the official MongoDB Kotlin driver. Each repository file maps its models to and from BSON documents by hand.
 - `plyd/plyd-dependencies`: `PlydDependencies`, the hand-written wiring that builds the Mongo client, repositories and services. Register new services here.
 - `entry/discord-bot`: Kord event handlers and slash commands. New commands implement `BotCommand` and are added to the list in `RegisterCommands`.
 - `entry/web`: Ktor and Pebble app with JSON endpoints and server-rendered user pages. It overlaps with LurkerSite but is separate from it.
@@ -78,8 +78,9 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 | `discord_db_user` | `UserInDiscord` | yes |
 | `currently_playing` | `CurrentlyPlaying` | no |
 
-- Kotlin property names are the stored field names. Renaming a property on `TimeRecord` or `UserInDiscord` breaks LurkerSite and orphans existing documents, so make matching changes in both repositories.
-- Timestamps are `LocalDateTime.now()`, and KMongo stores that wall-clock value as if it were UTC. LurkerSite also treats it as UTC, so the bot has to run with its time zone set to UTC for times to be correct.
+- The stored field names are strings in the `plyd-mongodb` repository files, in both the mapping functions and the queries. They match the Kotlin property names, but renaming a property doesn't rename the field. Changing a field name breaks LurkerSite and orphans existing documents, so make matching changes in both repositories.
+- Null properties are stored as nulls, not left out. Older documents may lack a nullable field, or have fields the models don't, such as `gameType`.
+- Timestamps are `LocalDateTime.now()`, and the driver stores that wall-clock value as if it were UTC, to the millisecond. LurkerSite also treats it as UTC, so the bot has to run with its time zone set to UTC for times to be correct.
 
 ## Testing
 

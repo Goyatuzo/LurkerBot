@@ -1,27 +1,27 @@
 package com.lurkerbot.mongodb
 
 import com.lurkerbot.core.gameTime.TimeRecord
-import com.mongodb.client.MongoClient
+import com.mongodb.client.MongoClients
 import com.mongodb.client.MongoCollection
+import com.mongodb.kotlin.client.MongoClient
 import java.time.LocalDateTime
 import org.bson.Document
 import org.junit.Before
-import org.litote.kmongo.KMongo
 import org.testcontainers.mongodb.MongoDBContainer
 
 /** Gives each test an empty `lurker-bot` database in a MongoDB container shared by all tests. */
 abstract class MongoIntegrationTest {
     protected val connectionString: String = sharedConnectionString
-    protected val mongoClient: MongoClient = sharedClient
+    protected val mongoClient: MongoClient = MongoClient(sharedClient)
 
     @Before
     fun emptyDatabase() {
-        mongoClient.getDatabase(DATABASE).drop()
+        sharedClient.getDatabase(DATABASE).drop()
     }
 
     /** Raw documents, to check what is stored without going through the Kotlin models. */
     protected fun rawCollection(name: String): MongoCollection<Document> =
-        mongoClient.getDatabase(DATABASE).getCollection(name)
+        sharedClient.getDatabase(DATABASE).getCollection(name)
 
     protected fun timeRecord(
         sessionBegin: LocalDateTime,
@@ -50,10 +50,9 @@ abstract class MongoIntegrationTest {
         // Testcontainers removes the container when the JVM exits.
         private val sharedConnectionString: String by lazy {
             // Keep the version in step with docker-compose.yml.
-            MongoDBContainer("mongo:5.0.11").apply { start() }.connectionString
+            MongoDBContainer("mongo:7.0.50").apply { start() }.connectionString
         }
-        private val sharedClient: MongoClient by lazy {
-            KMongo.createClient(sharedConnectionString)
-        }
+        // The Java driver's client, whose results are ordinary Iterables. MongoClient wraps it.
+        private val sharedClient by lazy { MongoClients.create(sharedConnectionString) }
     }
 }

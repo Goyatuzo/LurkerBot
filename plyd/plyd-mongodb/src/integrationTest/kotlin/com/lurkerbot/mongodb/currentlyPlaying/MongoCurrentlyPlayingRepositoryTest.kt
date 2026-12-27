@@ -4,10 +4,13 @@ import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlaying
 import com.lurkerbot.mongodb.MongoIntegrationTest
 import java.time.LocalDateTime
+import java.time.ZoneOffset
+import java.util.Date
+import org.bson.Document
 import org.junit.Test
 
-class KMongoCurrentlyPlayingRepositoryTest : MongoIntegrationTest() {
-    private val repository = KMongoCurrentlyPlayingRepository(mongoClient)
+class MongoCurrentlyPlayingRepositoryTest : MongoIntegrationTest() {
+    private val repository = MongoCurrentlyPlayingRepository(mongoClient)
 
     private val begin = LocalDateTime.of(2022, 1, 1, 12, 0)
 
@@ -68,5 +71,31 @@ class KMongoCurrentlyPlayingRepositoryTest : MongoIntegrationTest() {
         repository.clearCurrentlyPlaying()
 
         assertThat(rawCollection("currently_playing").countDocuments()).isEqualTo(0)
+    }
+
+    @Test
+    fun `A session with missing and unknown fields can be read`() {
+        rawCollection("currently_playing")
+            .insertOne(
+                Document("userId", "1234")
+                    .append("sessionBegin", Date.from(begin.toInstant(ZoneOffset.UTC)))
+                    .append("gameName", "Dota 2")
+                    .append("serverId", "server")
+                    .append("unknown", true),
+            )
+
+        assertThat(repository.getByDiscordUserId("1234"))
+            .isEqualTo(
+                CurrentlyPlaying(
+                    sessionBegin = begin,
+                    gameName = "Dota 2",
+                    userId = "1234",
+                    serverId = "server",
+                    gameDetail = null,
+                    gameState = null,
+                    largeAssetText = null,
+                    smallAssetText = null,
+                ),
+            )
     }
 }

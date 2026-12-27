@@ -24,7 +24,7 @@ log4J-self4Impl = { module = "org.apache.logging.log4j-slf4j-impl:log4j-core", v
 googleTruth = { module = "com.google.truth:truth", version.ref = "googleTruthVersion" }
 mockK = { module = "io.mockk:mockk", version.ref = "mockKVersion" }
 michaelBullResult = { module = "com.michael-bull.kotlin-result:kotlin-result", version.ref = "resultVersion" }
-kmongo = { module = "org.litote.kmongo:kmongo", version = "4.9.0" }
+mongodb-driver = { module = "org.mongodb:mongodb-driver-kotlin-sync", version = "5.17.0" }
 kotlinx-dateTime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.4.0" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.5.1" }
 kotlinLogging = { module = "io.github.microutils:kotlin-logging", version = "3.0.5" }

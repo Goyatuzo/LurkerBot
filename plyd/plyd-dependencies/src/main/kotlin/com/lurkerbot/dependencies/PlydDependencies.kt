@@ -8,17 +8,17 @@ import com.lurkerbot.core.gameTime.GameTimeService
 import com.lurkerbot.core.gameTime.TimeSummaryService
 import com.lurkerbot.core.gameTime.TimerRepository
 import com.lurkerbot.core.page.PageService
-import com.lurkerbot.mongodb.currentlyPlaying.KMongoCurrentlyPlayingRepository
-import com.lurkerbot.mongodb.discordUser.KMongoDiscordUserRepository
-import com.lurkerbot.mongodb.gameTime.KMongoTimerRepository
-import org.litote.kmongo.KMongo
+import com.lurkerbot.mongodb.currentlyPlaying.MongoCurrentlyPlayingRepository
+import com.lurkerbot.mongodb.discordUser.MongoDiscordUserRepository
+import com.lurkerbot.mongodb.gameTime.MongoTimerRepository
+import com.mongodb.kotlin.client.MongoClient
 
 class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")) {
-    private val mongoClient = KMongo.createClient(connectionString)
-    val timerRepository: TimerRepository = KMongoTimerRepository(mongoClient)
-    val userRepository: DiscordUserRepository = KMongoDiscordUserRepository(mongoClient)
+    private val mongoClient = MongoClient.create(connectionString)
+    val timerRepository: TimerRepository = MongoTimerRepository(mongoClient)
+    val userRepository: DiscordUserRepository = MongoDiscordUserRepository(mongoClient)
     val currentlyPlayingRepository: CurrentlyPlayingRepository =
-        KMongoCurrentlyPlayingRepository(mongoClient)
+        MongoCurrentlyPlayingRepository(mongoClient)
 
     val gameTimerService = GameTimeService(timerRepository)
     val currentlyPlayingService = CurrentlyPlayingService(currentlyPlayingRepository)

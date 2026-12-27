@@ -9,5 +9,5 @@ repositories {
 dependencies {
     implementation(project(":plyd:plyd-core"))
     implementation(project(":plyd:plyd-mongodb"))
-    implementation(libs.kmongo)
+    implementation(libs.mongodb.driver)
 }
