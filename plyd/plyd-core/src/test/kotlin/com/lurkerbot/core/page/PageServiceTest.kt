@@ -2,6 +2,7 @@ package com.lurkerbot.core.page
 
 import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
+import com.github.michaelbull.result.unwrap
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlaying
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingRepository
@@ -94,7 +95,7 @@ class PageServiceTest {
             listOf(record, record.copy(gameName = "older game"))
         every { currentlyPlayingRepository.getByDiscordUserId("1234") } returns currentlyPlaying
 
-        val actual = (pageService.getUserTimeStatsByDiscordId("1234", from) as Ok).value
+        val actual = pageService.getUserTimeStatsByDiscordId("1234", from).unwrap()
 
         assertThat(actual.userInfo).isEqualTo(user)
         assertThat(actual.gameTimeSum).isEqualTo(sums)
