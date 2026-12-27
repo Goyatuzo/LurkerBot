@@ -40,7 +40,7 @@ class MongoTimerRepository(private val mongoClient: MongoClient) : TimerReposito
         val collection = getCollection()
 
         collection.insertOne(record.toDocument())
-        logger.info { "Inserted: $record" }
+        logger.debug { "Inserted: $record" }
     }
 
     override fun getSummedTimeRecordsFor(userId: String, from: LocalDateTime): List<GameTimeSum> =

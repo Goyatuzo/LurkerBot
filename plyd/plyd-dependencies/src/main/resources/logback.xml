@@ -1,0 +1,14 @@
+<configuration>
+    <!-- Shared by the bot and the web app. Times are in UTC whatever the host's time zone is.
+         Messages can hold text from visitors, so control characters are taken out and stack traces
+         are indented. That way nobody can fake a log line. -->
+    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX, UTC} %-5level [%thread] %logger{36} - %replace(%msg){'\p{Cntrl}+', ' '}%n%replace(%replace(%ex){'[\p{Cntrl}&amp;&amp;[^\n\t]]', ''}){'(?m)^(?=.)', '    '}%nopex</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="STDOUT"/>
+    </root>
+</configuration>

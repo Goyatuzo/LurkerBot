@@ -29,6 +29,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.config.MapApplicationConfig
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import io.mockk.every
@@ -295,5 +296,17 @@ class RoutesTest {
 
         assertThat(response.status).isEqualTo(HttpStatusCode.InternalServerError)
         assertThat(response.bodyAsText()).isEqualTo("database is down")
+    }
+
+    @Test
+    fun `A bad request isn't a server error and doesn't return the message`() = testRoutes {
+        // Ktor throws this for a malformed URL, which the test client can't send
+        every { timeSummaryService.getAllTimesFromPastWeek() } throws
+            BadRequestException("Url decode failed")
+
+        val response = client.get("/api/past-week")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.BadRequest)
+        assertThat(response.bodyAsText()).isEmpty()
     }
 }

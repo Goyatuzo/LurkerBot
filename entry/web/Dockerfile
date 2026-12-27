@@ -1,0 +1,52 @@
+# Builds the image for the web app. Run it from the top of the repository, which it needs as its context:
+# docker build -f entry/web/Dockerfile .
+
+# Keep the Java version in step with gradle/libs.versions.toml, here and in the second stage
+FROM eclipse-temurin:25-jdk-noble AS build
+WORKDIR /src
+
+# Fail if this image's JDK is not the version the build asks for, instead of downloading another.
+# It has to be a properties file: Gradle ignores this setting when it is passed with -D.
+RUN mkdir -p /root/.gradle \
+    && printf '%s\n' \
+        'org.gradle.java.installations.auto-download=false' \
+        'org.gradle.daemon=false' \
+        > /root/.gradle/gradle.properties
+
+# Gradle itself
+COPY gradlew ./
+COPY gradle/wrapper gradle/wrapper
+RUN ./gradlew --version
+
+# Dependencies. This layer is reused until a build file changes. Gradle only downloads the compiler
+# when there is something to compile, hence the temporary source file in each module. The other app
+# isn't built, but Gradle needs its directory to exist.
+COPY settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradle/libs.versions.toml gradle/
+COPY plyd/plyd-core/build.gradle.kts plyd/plyd-core/
+COPY plyd/plyd-mongodb/build.gradle.kts plyd/plyd-mongodb/
+COPY plyd/plyd-dependencies/build.gradle.kts plyd/plyd-dependencies/
+COPY entry/web/build.gradle.kts entry/web/
+RUN mkdir -p entry/discord-bot \
+    && for module in plyd/* entry/web; do \
+        mkdir -p "$module/src/main/kotlin" \
+        && echo 'private const val PLACEHOLDER = 0' > "$module/src/main/kotlin/Placeholder.kt" \
+        || exit 1; \
+    done \
+    && ./gradlew :entry:web:fatJar \
+    && rm -rf .gradle .kotlin build plyd/*/src plyd/*/build entry/web/src entry/web/build
+
+COPY plyd plyd
+COPY entry/web entry/web
+RUN ./gradlew :entry:web:fatJar
+
+FROM eclipse-temurin:25-jre-noble
+RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin lurkerbot
+WORKDIR /app
+# The app stores and compares times in the JVM's time zone, so it must be UTC. The entrypoint also
+# sets it, in case the container is started with another TZ.
+ENV TZ=UTC
+USER lurkerbot
+COPY --from=build /src/entry/web/build/libs/lurkerbot-web-fat.jar lurkerbot-web.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-Duser.timezone=UTC", "-jar", "lurkerbot-web.jar"]

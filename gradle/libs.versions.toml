@@ -4,7 +4,7 @@ jdk = "25"
 spotlessVersion = "8.12.0"
 kotlinVersion = "2.5.0"
 jnitVersion = "5.7.1"
-log4JVersion = "2.20.0"
+logbackVersion = "1.5.38"
 kotlinCoroutinesVersion = "1.6.4"
 googleTruthVersion = "1.1.3"
 mockKVersion = "1.14.13"
@@ -18,9 +18,7 @@ junitBom = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jnitVers
 junit = { module = "org.junit.jupiter:junit-jupiter" }
 kotlin-test = { module = "org.junit.jupiter:junit-jupiter", version.ref = "kotlinVersion" }
 kotlin-coRoutines-Core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinCoroutinesVersion" }
-log4J-ore = { module = "org.apache.logging.log4j:log4j-core", version.ref = "log4JVersion" }
-log4J-api = { module = "org.apache.logging.log4j:log4j-api", version.ref = "log4JVersion" }
-log4J-self4Impl = { module = "org.apache.logging.log4j-slf4j-impl:log4j-core", version.ref = "log4JVersion" }
+logback = { module = "ch.qos.logback:logback-classic", version.ref = "logbackVersion" }
 googleTruth = { module = "com.google.truth:truth", version.ref = "googleTruthVersion" }
 mockK = { module = "io.mockk:mockk", version.ref = "mockKVersion" }
 michaelBullResult = { module = "com.michael-bull.kotlin-result:kotlin-result", version.ref = "resultVersion" }

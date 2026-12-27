@@ -7,13 +7,11 @@ import dev.kord.common.entity.ActivityType
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.user.PresenceUpdateEvent
 import kotlinx.coroutines.flow.collectIndexed
-import mu.KotlinLogging
 
 class GameTimeTracker(
     private val timerService: TimerService,
     private val userTracker: UserTracker,
 ) {
-    private val logger = KotlinLogging.logger {}
 
     suspend fun initialize(readyEvent: ReadyEvent) {
         val guilds = readyEvent.getGuilds()
@@ -64,9 +62,6 @@ class GameTimeTracker(
                     toRecord,
                 )
             }
-
-            if (event.presence.activities.size > 1)
-                logger.info { "Multiple activities: ${event.presence.activities}" }
         }
     }
 }

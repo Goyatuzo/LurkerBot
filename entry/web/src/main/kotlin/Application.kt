@@ -8,6 +8,7 @@ import com.lurkerbot.web.routes.configurePagesResource
 import com.lurkerbot.web.routes.configureSiteStatisticsResource
 import com.lurkerbot.web.routes.configureUserResource
 import io.ktor.server.application.*
+import java.time.ZoneId
 
 fun main(args: Array<String>): Unit = io.ktor.server.netty.EngineMain.main(args)
 
@@ -17,6 +18,9 @@ fun main(args: Array<String>): Unit = io.ktor.server.netty.EngineMain.main(args)
 // from marking it
 // as unused.
 fun Application.module() {
+    // Session times are compared with the current time in this zone, so it has to be UTC.
+    log.info("Starting the web app. Time zone: ${ZoneId.systemDefault()}")
+
     configureWebApp(PlydDependencies())
 }
 

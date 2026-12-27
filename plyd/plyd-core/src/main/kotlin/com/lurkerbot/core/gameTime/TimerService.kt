@@ -27,7 +27,7 @@ class TimerService(
         } else {
             val toCurrentlyPlaying = CurrentlyPlaying.from(record, guildId)
 
-            logger.info { "Began recording $toCurrentlyPlaying" }
+            logger.debug { "Began recording $toCurrentlyPlaying" }
 
             currentlyPlayingService.save(toCurrentlyPlaying)
             Ok(Unit)
@@ -51,7 +51,7 @@ class TimerService(
 
                     Ok(Unit)
                 } else {
-                    logger.warn {
+                    logger.debug {
                         "Not logging for $userId. State change happened in $timeElapsed milliseconds"
                     }
                     Err(StateChangedTooFast(userId, updatedEnd))
