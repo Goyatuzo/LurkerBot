@@ -1,0 +1,44 @@
+# Opens PRs for new versions once a week. A vulnerable library that the build files name directly, or a
+# vulnerable action, gets a PR of its own sooner. For an indirect one GitHub only shows an alert, and
+# fixes in the Java images come with the weekly PR.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # One PR for all small updates. Major versions get one each.
+      gradle-minor-and-patch:
+        update-types: [ minor, patch ]
+        # These get a PR each, so that they can't hold up the rest. Kord can break things in a minor
+        # version, and a new Spotless can want the code formatted differently.
+        exclude-patterns:
+          - "dev.kord:*"
+          - "com.diffplug.spotless*"
+    ignore:
+      # Has to be the version Kord was built with, so change it together with Kord
+      - dependency-name: "org.jetbrains.kotlinx:kotlinx-datetime"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: [ "*" ]
+
+  # The Java version has to change together with gradle/libs.versions.toml and CI, so only updates
+  # within it are proposed
+  - package-ecosystem: docker
+    directories:
+      - /entry/discord-bot
+      - /entry/web
+    schedule:
+      interval: weekly
+    groups:
+      docker:
+        patterns: [ "*" ]
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [ "version-update:semver-major" ]

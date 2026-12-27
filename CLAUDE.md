@@ -99,6 +99,7 @@ The two `discord-bot` tests share a classpath with the web app, so there Kord ru
 ## Deployment
 
 - Each app has its own `Dockerfile`, `entry/discord-bot/Dockerfile` and `entry/web/Dockerfile`, which builds only that app. Both use the top of the repository as their build context. The server runs `linux/amd64`.
+- Dependabot (`.github/dependabot.yml`) opens weekly PRs for libraries, GitHub Actions and the Java base images, which the Dockerfiles pin by digest. Merging a base image update is what publishes images with Java's latest security fixes. The MongoDB image and major Java versions are updated by hand, because other places have to change with them.
 - A new module needs its own `COPY` line for its build file in the Dockerfile of each app that uses it, and its directory has to exist in the other one. `.dockerignore` lists what may enter the build context, so a new top-level directory has to be added there too.
 - Both images set the time zone to UTC (see [Shared database](#shared-database)). Each app logs its time zone at startup.
 - Logs go to stdout at INFO, with times in UTC. What users play is only logged at DEBUG, so that `docker logs` doesn't become a second play history.

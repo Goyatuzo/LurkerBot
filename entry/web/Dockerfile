@@ -1,8 +1,9 @@
 # Builds the image for the web app. Run it from the top of the repository, which it needs as its context:
 # docker build -f entry/web/Dockerfile .
 
-# Keep the Java version in step with gradle/libs.versions.toml, here and in the second stage
-FROM eclipse-temurin:25-jdk-noble AS build
+# Keep the Java version in step with gradle/libs.versions.toml, here and in the second stage. The
+# digests pin the exact images. Dependabot proposes new ones, which is how Java's security fixes get in.
+FROM eclipse-temurin:25-jdk-noble@sha256:4b8048a40721206a8880e8cd3a6a699fb3d94be4afb5c8ff587bbd8b303149a1 AS build
 WORKDIR /src
 
 # Fail if this image's JDK is not the version the build asks for, instead of downloading another.
@@ -40,7 +41,7 @@ COPY plyd plyd
 COPY entry/web entry/web
 RUN ./gradlew :entry:web:fatJar
 
-FROM eclipse-temurin:25-jre-noble
+FROM eclipse-temurin:25-jre-noble@sha256:e1f573688f5faf6da5726c0edc3a52bfd8b160f512532ba3aa5a37a79d5c9ffb
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin lurkerbot
 WORKDIR /app
 # The app stores and compares times in the JVM's time zone, so it must be UTC. The entrypoint also
