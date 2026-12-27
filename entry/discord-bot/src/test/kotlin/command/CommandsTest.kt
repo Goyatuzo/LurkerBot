@@ -102,7 +102,7 @@ class CommandsTest {
             assertThat(userTracker.userIsBeingTracked("1234")).isFalse()
             assertThat(reply().content.value)
                 .isEqualTo(
-                    "Future game sessions will not be recorded. Existing records can be deleted with a separate command."
+                    "Future game sessions will not be recorded. Existing records can be deleted with a separate command.",
                 )
             assertThat(reply().flags.value!!.contains(MessageFlag.Ephemeral)).isTrue()
         }

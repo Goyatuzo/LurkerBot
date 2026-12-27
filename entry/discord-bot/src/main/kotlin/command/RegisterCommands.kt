@@ -13,14 +13,14 @@ import mu.KotlinLogging
 class RegisterCommands(
     private val client: Kord,
     userTracker: UserTracker,
-    currentlyPlayingService: CurrentlyPlayingService
+    currentlyPlayingService: CurrentlyPlayingService,
 ) {
     private val logger = KotlinLogging.logger {}
 
     private val listOfCommands: List<BotCommand> =
         listOf(
             AddMe(userTracker, currentlyPlayingService),
-            RemoveMe(userTracker, currentlyPlayingService)
+            RemoveMe(userTracker, currentlyPlayingService),
         )
 
     suspend fun initialize() {

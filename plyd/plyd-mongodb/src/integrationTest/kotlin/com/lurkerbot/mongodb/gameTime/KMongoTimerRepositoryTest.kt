@@ -68,7 +68,7 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
             .containsExactly(
                 GameTimeSum("Dota 2", kotlinx.datetime.LocalDateTime(2022, 1, 1, 0, 0), 6.0),
                 GameTimeSum("Chess", kotlinx.datetime.LocalDateTime(2022, 1, 1, 0, 0), 4.0),
-                GameTimeSum("Dota 2", kotlinx.datetime.LocalDateTime(2022, 1, 2, 0, 0), 2.0)
+                GameTimeSum("Dota 2", kotlinx.datetime.LocalDateTime(2022, 1, 2, 0, 0), 2.0),
             )
             .inOrder()
     }
@@ -94,7 +94,7 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
                 GameTimeDetailedSum(7.0, "Playing", "Ranked", "Axe", "lv8"),
                 GameTimeDetailedSum(6.0, "Drafting", "Ranked", "Axe", "lv7"),
                 GameTimeDetailedSum(5.0, "Playing", "Casual", "Axe", "lv7"),
-                GameTimeDetailedSum(4.0, "Playing", "Ranked", "Axe", "lv7")
+                GameTimeDetailedSum(4.0, "Playing", "Ranked", "Axe", "lv7"),
             )
             .inOrder()
     }
@@ -108,7 +108,7 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
                 gameDetail = null,
                 gameState = null,
                 largeAssetText = null,
-                smallAssetText = null
+                smallAssetText = null,
             )
         repository.saveTimeRecord(record)
         repository.saveTimeRecord(record)
@@ -149,7 +149,10 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
                 assertThat(repository.mostRecentEntries("1234", 1)).containsExactly(record)
                 assertThat(repository.getSummedTimeRecordsFor("1234", record.sessionEnd)).hasSize(1)
                 assertThat(
-                        repository.getSummedTimeRecordsFor("1234", record.sessionEnd.plusSeconds(1))
+                        repository.getSummedTimeRecordsFor(
+                            "1234",
+                            record.sessionEnd.plusSeconds(1),
+                        ),
                     )
                     .isEmpty()
             }

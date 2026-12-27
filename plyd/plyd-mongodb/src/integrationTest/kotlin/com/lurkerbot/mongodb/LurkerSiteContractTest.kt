@@ -47,7 +47,7 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                 "sessionBegin",
                 utcDate(begin),
                 "sessionEnd",
-                utcDate(end)
+                utcDate(end),
             )
     }
 
@@ -60,8 +60,8 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                 gameDetail = null,
                 gameState = null,
                 largeAssetText = null,
-                smallAssetText = null
-            )
+                smallAssetText = null,
+            ),
         )
 
         assertThat(storedWithoutId("game_time"))
@@ -81,14 +81,14 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                 "sessionBegin",
                 utcDate(begin),
                 "sessionEnd",
-                utcDate(end)
+                utcDate(end),
             )
     }
 
     @Test
     fun `A user is stored in discord_db_user under the field names LurkerSite reads`() {
         userRepository.saveUserInDiscord(
-            UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
+            UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker"),
         )
 
         assertThat(storedWithoutId("discord_db_user"))
@@ -99,7 +99,7 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
     fun `LurkerSite's feed query returns the latest sessions with their length in hours`() {
         timerRepository.saveTimeRecord(timeRecord(begin, end))
         timerRepository.saveTimeRecord(
-            timeRecord(begin, end.plusHours(1), gameName = "Chess", gameDetail = null)
+            timeRecord(begin, end.plusHours(1), gameName = "Chess", gameDetail = null),
         )
         timerRepository.saveTimeRecord(timeRecord(begin, end, userId = "5678"))
 
@@ -115,7 +115,7 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                     "largeAssetText" to "lv7",
                     "smallAssetText" to "Axe",
                     "time" to 2.5,
-                    "sessionEnd" to utcDate(end.plusHours(1))
+                    "sessionEnd" to utcDate(end.plusHours(1)),
                 ),
                 mapOf(
                     "gameName" to "Dota 2",
@@ -124,8 +124,8 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                     "largeAssetText" to "lv7",
                     "smallAssetText" to "Axe",
                     "time" to 1.5,
-                    "sessionEnd" to utcDate(end)
-                )
+                    "sessionEnd" to utcDate(end),
+                ),
             )
             .inOrder()
     }
@@ -149,7 +149,7 @@ class LurkerSiteContractTest : MongoIntegrationTest() {
                 ]}},
                 "sessionEnd": "${'$'}sessionEnd"
             }}
-            """
+            """,
             )
             .map(Document::parse)
 }

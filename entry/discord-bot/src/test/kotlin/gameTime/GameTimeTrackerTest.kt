@@ -106,7 +106,7 @@ class GameTimeTrackerTest {
                     assertThat(it.gameState).isEqualTo("In Game")
                     assertThat(it.smallAssetText).isEqualTo("Caitlyn")
                     assertThat(it.largeAssetText).isEqualTo("lv18")
-                }
+                },
             )
         }
 
@@ -142,7 +142,7 @@ class GameTimeTrackerTest {
                     assertThat(it.gameState).isEqualTo("In Game")
                     assertThat(it.smallAssetText).isEqualTo("Caitlyn")
                     assertThat(it.largeAssetText).isEqualTo("lv18")
-                }
+                },
             )
             gameTimer.endLogging(userAId.toString(), guildAId.toString(), any())
             gameTimer.beginLogging(
@@ -154,7 +154,7 @@ class GameTimeTrackerTest {
                     assertThat(it.gameState).isNull()
                     assertThat(it.smallAssetText).isNull()
                     assertThat(it.largeAssetText).isNull()
-                }
+                },
             )
         }
 
@@ -172,7 +172,7 @@ class GameTimeTrackerTest {
     private fun presenceEvent(
         old: List<Activity>?,
         current: List<Activity>,
-        guildId: ULong = guildAId
+        guildId: ULong = guildAId,
     ): PresenceUpdateEvent {
         val event = mockk<PresenceUpdateEvent>()
         coEvery { event.getUser() } returns mockUser(userId)
@@ -243,7 +243,7 @@ class GameTimeTrackerTest {
         acceptAllLogging()
 
         gameTimerTracker.processEvent(
-            presenceEvent(old = listOf(dota), current = listOf(dota, spotify))
+            presenceEvent(old = listOf(dota), current = listOf(dota, spotify)),
         )
 
         // TimerService rejects this call when the session is already open.
@@ -268,7 +268,7 @@ class GameTimeTrackerTest {
         acceptAllLogging()
 
         gameTimerTracker.processEvent(
-            presenceEvent(old = listOf(leagueOfLegendsActivity), current = listOf(dota))
+            presenceEvent(old = listOf(leagueOfLegendsActivity), current = listOf(dota)),
         )
 
         verifySequence {
@@ -298,7 +298,7 @@ class GameTimeTrackerTest {
                 mockActivity(ActivityType.Streaming, "Twitch"),
                 mockActivity(ActivityType.Watching, "YouTube"),
                 mockActivity(ActivityType.Custom, "Custom Status"),
-                mockActivity(ActivityType.Competing, "Tournament")
+                mockActivity(ActivityType.Competing, "Tournament"),
             )
 
         gameTimerTracker.processEvent(presenceEvent(old = listOf(), current = others))
@@ -311,7 +311,7 @@ class GameTimeTrackerTest {
         acceptAllLogging()
 
         gameTimerTracker.processEvent(
-            presenceEvent(old = listOf(), current = listOf(spotify, dota, leagueOfLegendsActivity))
+            presenceEvent(old = listOf(), current = listOf(spotify, dota, leagueOfLegendsActivity)),
         )
 
         verify(exactly = 1) {
@@ -366,16 +366,16 @@ class GameTimeTrackerTest {
                     mockMember("1", listOf(spotify, dota, leagueOfLegendsActivity)),
                     mockMember("2", listOf(spotify)),
                     mockMember("3", activities = null),
-                    mockMember("4", listOf(dota))
-                )
-            )
+                    mockMember("4", listOf(dota)),
+                ),
+            ),
         )
 
         verify(exactly = 1) {
             gameTimer.beginLogging(
                 "1",
                 guildA,
-                match { it.userId == "1" && it.gameName == "Dota 2" }
+                match { it.userId == "1" && it.gameName == "Dota 2" },
             )
         }
         confirmVerified(gameTimer)
@@ -388,8 +388,8 @@ class GameTimeTrackerTest {
         gameTimerTracker.initialize(
             readyEvent(
                 mockGuild(guildA, mockMember(userId, listOf(dota))),
-                mockGuild(guildB, mockMember(userId, listOf(dota)))
-            )
+                mockGuild(guildB, mockMember(userId, listOf(dota))),
+            ),
         )
 
         // TimerService keeps the first and rejects the rest.

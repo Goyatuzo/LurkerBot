@@ -11,7 +11,7 @@ import mu.KotlinLogging
 
 class GameTimeTracker(
     private val timerService: TimerService,
-    private val userTracker: UserTracker
+    private val userTracker: UserTracker,
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -32,7 +32,7 @@ class GameTimeTracker(
                         timerService.beginLogging(
                             member.id.toString(),
                             guild.id.toString(),
-                            toRecord
+                            toRecord,
                         )
                     }
                 }
@@ -61,7 +61,7 @@ class GameTimeTracker(
                 timerService.beginLogging(
                     user.id.value.toString(),
                     event.guildId.value.toString(),
-                    toRecord
+                    toRecord,
                 )
             }
 

@@ -14,11 +14,11 @@ class KMongoCurrentlyPlayingRepositoryTest : MongoIntegrationTest() {
     private fun session(
         userId: String = "1234",
         gameName: String = "Dota 2",
-        gameDetail: String? = "Ranked"
+        gameDetail: String? = "Ranked",
     ) =
         CurrentlyPlaying.from(
             timeRecord(begin, begin, gameName, userId, gameDetail),
-            serverId = "server"
+            serverId = "server",
         )
 
     @Test

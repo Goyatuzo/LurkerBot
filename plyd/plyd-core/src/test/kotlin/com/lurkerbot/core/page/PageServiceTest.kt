@@ -37,7 +37,7 @@ class PageServiceTest {
             gameTimeService = GameTimeService(timerRepository),
             timerRepository = timerRepository,
             timeSummaryService = TimeSummaryService(timerRepository),
-            currentlyPlayingService = CurrentlyPlayingService(currentlyPlayingRepository)
+            currentlyPlayingService = CurrentlyPlayingService(currentlyPlayingRepository),
         )
 
     private val from = LocalDateTime.of(2022, 1, 1, 0, 0)
@@ -51,7 +51,7 @@ class PageServiceTest {
             gameDetail = "detail",
             gameState = "state",
             largeAssetText = "large",
-            smallAssetText = "small"
+            smallAssetText = "small",
         )
 
     private fun detailedSum(
@@ -59,7 +59,7 @@ class PageServiceTest {
         state: String? = null,
         detail: String? = null,
         smallAsset: String? = null,
-        largeAsset: String? = null
+        largeAsset: String? = null,
     ) = GameTimeDetailedSum(time, state, detail, smallAsset, largeAsset)
 
     @Test
@@ -111,7 +111,7 @@ class PageServiceTest {
                 detailedSum(1.0, "In Lobby", "SR", smallAsset = "Jinx", largeAsset = "lv1"),
                 detailedSum(2.0, "In Game", "SR", smallAsset = "Caitlyn", largeAsset = "lv18"),
                 detailedSum(4.0, "In Game", "ARAM", smallAsset = "Jinx", largeAsset = "lv18"),
-                detailedSum(8.0, state = null, detail = "", smallAsset = null, largeAsset = "")
+                detailedSum(8.0, state = null, detail = "", smallAsset = null, largeAsset = ""),
             )
         every { userRepository.getUserInDiscord("1234") } returns user
         every { timerRepository.getSummedGameTimeRecordsFor("1234", "game", from) } returns stats
@@ -126,16 +126,16 @@ class PageServiceTest {
                         byGameState =
                             listOf(
                                 TimeGraphData.of("In Game", 6.0),
-                                TimeGraphData.of("In Lobby", 1.0)
+                                TimeGraphData.of("In Lobby", 1.0),
                             ),
                         byGameDetail =
                             listOf(TimeGraphData.of("ARAM", 4.0), TimeGraphData.of("SR", 3.0)),
                         bySmallAsset =
                             listOf(TimeGraphData.of("Jinx", 5.0), TimeGraphData.of("Caitlyn", 2.0)),
                         byLargeAsset =
-                            listOf(TimeGraphData.of("lv18", 6.0), TimeGraphData.of("lv1", 1.0))
-                    )
-                )
+                            listOf(TimeGraphData.of("lv18", 6.0), TimeGraphData.of("lv1", 1.0)),
+                    ),
+                ),
             )
     }
 }

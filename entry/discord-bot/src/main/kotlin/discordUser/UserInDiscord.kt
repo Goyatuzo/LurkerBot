@@ -7,5 +7,5 @@ fun User.toUserInDiscord(): UserInDiscord =
     UserInDiscord(
         discriminator = this.discriminator,
         userId = this.id.toString(),
-        username = this.username
+        username = this.username,
     )

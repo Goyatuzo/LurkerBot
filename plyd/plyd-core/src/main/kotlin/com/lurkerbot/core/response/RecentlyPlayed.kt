@@ -12,7 +12,7 @@ data class RecentlyPlayed(
     val smallAssetText: String?,
     val largeAssetText: String?,
     val timePlayed: Double,
-    val playedAgo: String
+    val playedAgo: String,
 ) {
     companion object {
         fun from(timeRecord: TimeRecord): RecentlyPlayed {
@@ -35,7 +35,7 @@ data class RecentlyPlayed(
                         timePlayedAgo < 60 -> "$timePlayedAgo second(s)"
                         timePlayedAgo < 3600 -> "${timePlayedAgo / 60} minute(s)"
                         else -> "${timePlayedAgo / 3600} hour(s)"
-                    }
+                    },
             )
         }
     }

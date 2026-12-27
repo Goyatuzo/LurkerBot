@@ -31,6 +31,6 @@ class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")
             gameTimeService = gameTimerService,
             timerRepository = timerRepository,
             timeSummaryService = timeSummaryService,
-            currentlyPlayingService = currentlyPlayingService
+            currentlyPlayingService = currentlyPlayingService,
         )
 }

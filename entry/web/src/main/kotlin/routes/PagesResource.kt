@@ -31,10 +31,10 @@ fun Application.configurePagesResource(pageService: PageService) {
                     .mapBoth(
                         {
                             call.respond(
-                                PebbleContent("pages/user-stats.html", mapOf("user" to it))
+                                PebbleContent("pages/user-stats.html", mapOf("user" to it)),
                             )
                         },
-                        { call.respond(HttpStatusCode.NotFound) }
+                        { call.respond(HttpStatusCode.NotFound) },
                     )
             }
         }
@@ -59,10 +59,10 @@ fun Application.configurePagesResource(pageService: PageService) {
                     .mapBoth(
                         {
                             call.respond(
-                                PebbleContent("pages/user-game-stats.html", mapOf("user" to it))
+                                PebbleContent("pages/user-game-stats.html", mapOf("user" to it)),
                             )
                         },
-                        { call.respond(HttpStatusCode.NotFound) }
+                        { call.respond(HttpStatusCode.NotFound) },
                     )
             }
         }

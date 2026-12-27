@@ -8,7 +8,7 @@ import mu.KotlinLogging
 
 class RemoveMe(
     private val userTracker: UserTracker,
-    private val currentlyPlayingService: CurrentlyPlayingService
+    private val currentlyPlayingService: CurrentlyPlayingService,
 ) : BotCommand {
     private val logger = KotlinLogging.logger {}
 

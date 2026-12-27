@@ -13,5 +13,5 @@ fun TimeRecord.Companion.fromActivity(userId: String, activity: Activity): TimeR
         gameDetail = activity.details,
         gameState = activity.state,
         largeAssetText = activity.assets?.largeText,
-        smallAssetText = activity.assets?.smallText
+        smallAssetText = activity.assets?.smallText,
     )

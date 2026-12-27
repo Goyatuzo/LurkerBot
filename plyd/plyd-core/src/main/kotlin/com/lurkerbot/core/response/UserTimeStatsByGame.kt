@@ -11,7 +11,7 @@ private constructor(
     val byGameState: List<TimeGraphData>,
     val byGameDetail: List<TimeGraphData>,
     val bySmallAsset: List<TimeGraphData>,
-    val byLargeAsset: List<TimeGraphData>
+    val byLargeAsset: List<TimeGraphData>,
 ) {
     companion object {
         fun of(
@@ -21,7 +21,7 @@ private constructor(
             byGameDetail: List<TimeGraphData>,
             byGameState: List<TimeGraphData>,
             bySmallAsset: List<TimeGraphData>,
-            byLargeAsset: List<TimeGraphData>
+            byLargeAsset: List<TimeGraphData>,
         ) =
             UserTimeStatsByGame(
                 userInfo,
@@ -30,7 +30,7 @@ private constructor(
                 byGameState,
                 byGameDetail,
                 bySmallAsset,
-                byLargeAsset
+                byLargeAsset,
             )
     }
 }

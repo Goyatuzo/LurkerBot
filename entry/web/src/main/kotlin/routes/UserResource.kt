@@ -18,8 +18,8 @@ fun Application.configureUserResource(gameTimeService: GameTimeService) {
                 call.respond(
                     gameTimeService.getTimesForDiscordUserById(
                         discordUserId,
-                        LocalDateTime.now().minusWeeks(2)
-                    )
+                        LocalDateTime.now().minusWeeks(2),
+                    ),
                 )
             }
         }
@@ -35,8 +35,8 @@ fun Application.configureUserResource(gameTimeService: GameTimeService) {
                     gameTimeService.getTimesForDiscordUserByIdAndGame(
                         discordUserId,
                         gameName,
-                        LocalDateTime.now().minusWeeks(2)
-                    )
+                        LocalDateTime.now().minusWeeks(2),
+                    ),
                 )
             }
         }

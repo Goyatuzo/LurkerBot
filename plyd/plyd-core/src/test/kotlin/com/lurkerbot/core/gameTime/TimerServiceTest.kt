@@ -30,7 +30,7 @@ class TimerServiceTest {
             gameDetail = "Detail",
             gameState = "State",
             largeAssetText = "",
-            smallAssetText = ""
+            smallAssetText = "",
         )
 
     @After

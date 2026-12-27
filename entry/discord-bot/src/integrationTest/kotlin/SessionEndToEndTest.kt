@@ -39,7 +39,7 @@ class SessionEndToEndTest : MongoIntegrationTest() {
     private val gameTimeTracker =
         GameTimeTracker(
             TimerService(dependencies.timerRepository, dependencies.currentlyPlayingService),
-            userTracker
+            userTracker,
         )
 
     private val start = LocalDateTime.of(2022, 1, 1, 12, 0)
@@ -117,13 +117,13 @@ class SessionEndToEndTest : MongoIntegrationTest() {
                 "largeAssetText" to "Radiant",
                 "smallAssetText" to null,
                 "sessionBegin" to Date.from(begin.toInstant(ZoneOffset.UTC)),
-                "sessionEnd" to Date.from(end.toInstant(ZoneOffset.UTC))
+                "sessionEnd" to Date.from(end.toInstant(ZoneOffset.UTC)),
             )
 
         assertThat(rawCollection("game_time").find().map { it.filterKeys { key -> key != "_id" } })
             .containsExactly(
                 document("Drafting", start, start.plusHours(1)),
-                document("Playing", start.plusHours(1), start.plusHours(3))
+                document("Playing", start.plusHours(1), start.plusHours(3)),
             )
         assertThat(rawCollection("currently_playing").countDocuments()).isEqualTo(0)
     }
@@ -211,7 +211,7 @@ class SessionEndToEndTest : MongoIntegrationTest() {
                 "[" +
                     """{"time":2.0,"state":"Playing","detail":"Ranked","smallAsset":null,"largeAsset":"Radiant"},""" +
                     """{"time":1.0,"state":"Drafting","detail":"Ranked","smallAsset":null,"largeAsset":"Radiant"}""" +
-                    "]"
+                    "]",
             )
         assertThat(client.get("/api/past-week").bodyAsText())
             .isEqualTo("""[{"gameName":"Dota 2","date":"2022-01-01T00:00","time":3.0}]""")

@@ -32,8 +32,8 @@ class KMongoDiscordUserRepository(private val mongoClient: MongoClient) : Discor
                 UserInDiscord::userId eq user.userId,
                 set(
                     UserInDiscord::username setTo user.username,
-                    UserInDiscord::discriminator setTo user.discriminator
-                )
+                    UserInDiscord::discriminator setTo user.discriminator,
+                ),
             )
             logger.info { "Updated user: ${user.username}#${user.discriminator}" }
         }
