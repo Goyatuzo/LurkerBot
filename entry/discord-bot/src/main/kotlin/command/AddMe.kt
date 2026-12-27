@@ -1,11 +1,15 @@
 package com.lurkerbot.command
 
+import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.discordUser.UserTracker
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.ApplicationCommandInteraction
 import mu.KotlinLogging
 
-class AddMe(private val userTracker: UserTracker) : BotCommand {
+class AddMe(
+    private val userTracker: UserTracker,
+    private val currentlyPlayingService: CurrentlyPlayingService
+) : BotCommand {
     private val logger = KotlinLogging.logger {}
 
     override val name: String = "add-me"
@@ -14,6 +18,11 @@ class AddMe(private val userTracker: UserTracker) : BotCommand {
 
     override suspend fun invoke(interaction: ApplicationCommandInteraction) {
         val user = interaction.user.asUserOrNull()
+        if (!userTracker.userIsBeingTracked(user.id.toString())) {
+            // A presence event handled during /remove-me can leave a session behind. It has to go
+            // before tracking starts, or it would be saved with the opted-out time included.
+            currentlyPlayingService.removeByUserId(user.id.toString())
+        }
         userTracker.addUser(user)
 
         interaction.respondEphemeral {

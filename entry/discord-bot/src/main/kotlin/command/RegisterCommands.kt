@@ -1,5 +1,6 @@
 package com.lurkerbot.command
 
+import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.discordUser.UserTracker
 import dev.kord.core.Kord
 import dev.kord.core.behavior.createApplicationCommands
@@ -9,10 +10,18 @@ import dev.kord.core.on
 import kotlinx.coroutines.flow.collectIndexed
 import mu.KotlinLogging
 
-class RegisterCommands(private val client: Kord, userTracker: UserTracker) {
+class RegisterCommands(
+    private val client: Kord,
+    userTracker: UserTracker,
+    currentlyPlayingService: CurrentlyPlayingService
+) {
     private val logger = KotlinLogging.logger {}
 
-    private val listOfCommands: List<BotCommand> = listOf(AddMe(userTracker), RemoveMe(userTracker))
+    private val listOfCommands: List<BotCommand> =
+        listOf(
+            AddMe(userTracker, currentlyPlayingService),
+            RemoveMe(userTracker, currentlyPlayingService)
+        )
 
     suspend fun initialize() {
         client.getGlobalApplicationCommands().collectIndexed { _, command ->

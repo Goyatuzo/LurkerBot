@@ -4,10 +4,12 @@ import com.github.michaelbull.result.Err
 import com.github.michaelbull.result.Ok
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlaying
+import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingRepository
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.core.error.*
 import io.mockk.*
 import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
 import org.junit.After
 import org.junit.Test
 
@@ -77,51 +79,79 @@ class TimerServiceTest {
         assertThat(error).isEqualTo(Err(GameIsAlreadyLogging("test", secondGame)))
     }
 
+    /** Remembers sessions like the real repository, for tests that depend on earlier calls. */
+    private class InMemoryCurrentlyPlayingRepository : CurrentlyPlayingRepository {
+        private val sessions = mutableMapOf<String, CurrentlyPlaying>()
+
+        override fun save(currentlyPlaying: CurrentlyPlaying) {
+            sessions[currentlyPlaying.userId] = currentlyPlaying
+        }
+
+        override fun getByDiscordUserId(userId: String): CurrentlyPlaying? = sessions[userId]
+
+        override fun removeByDiscordUserId(userId: String) {
+            sessions.remove(userId)
+        }
+
+        override fun clearCurrentlyPlaying() = sessions.clear()
+    }
+
+    private val sessions = InMemoryCurrentlyPlayingRepository()
+    private val statefulGameTimer = TimerService(timerRepository, CurrentlyPlayingService(sessions))
+
     @Test
-    fun `When two servers start logging for same user, only the first is added`() {
-        val firstToInsert = basicTimeRecord.copy()
-
-        val fakeTime = LocalDateTime.of(2020, 1, 1, 1, 0, 0)
-        val secondToInsert = basicTimeRecord.copy(sessionBegin = fakeTime)
-
-        val toPlayingFirst = CurrentlyPlaying.from(firstToInsert, serverId)
-        val toPlayingSecond = CurrentlyPlaying.from(secondToInsert, serverId)
-        setupCurrentlyPlayingService(toPlayingFirst)
-        setupCurrentlyPlayingService(toPlayingSecond)
+    fun `When two servers log the same user, only the server that began first can end and save`() {
+        val begin = LocalDateTime.of(2020, 1, 1, 1, 0, 0)
+        val end = begin.plusHours(1)
+        val first = basicTimeRecord.copy(sessionBegin = begin)
+        val second = basicTimeRecord.copy(sessionBegin = begin.plusSeconds(1))
         every { timerRepository.saveTimeRecord(any()) } returns Unit
 
-        gameTimer.beginLogging("test", serverId, firstToInsert)
-        val error = gameTimer.beginLogging("test", "test server 2", secondToInsert)
+        assertThat(statefulGameTimer.beginLogging("test", "server 1", first)).isEqualTo(Ok(Unit))
+        assertThat(statefulGameTimer.beginLogging("test", "server 2", second))
+            .isEqualTo(Err(GameIsAlreadyLogging("test", second)))
 
-        assertThat(error).isEqualTo(Err(GameIsAlreadyLogging("test", secondToInsert)))
+        assertThat(statefulGameTimer.endLogging("test", "server 2", end))
+            .isEqualTo(Err(LoggingInDifferentServer("test", "server 2")))
+        verify { timerRepository wasNot called }
+        assertThat(sessions.getByDiscordUserId("test"))
+            .isEqualTo(CurrentlyPlaying.from(first, "server 1"))
+
+        assertThat(statefulGameTimer.endLogging("test", "server 1", end)).isEqualTo(Ok(Unit))
+        assertThat(sessions.getByDiscordUserId("test")).isNull()
+
+        verify(exactly = 1) { timerRepository.saveTimeRecord(first.copy(sessionEnd = end)) }
+        confirmVerified(timerRepository)
     }
 
     @Test
-    fun `When two servers start logging for same user and ends, only the first is saved to database`() {
-        val firstToInsert = basicTimeRecord.copy()
-        val later = LocalDateTime.now().plusHours(1)
+    fun `A session just under five seconds is closed without being saved`() {
+        val begin = LocalDateTime.of(2020, 1, 1, 1, 0, 0)
+        val end = begin.plus(4999, ChronoUnit.MILLIS)
+        val record = basicTimeRecord.copy(sessionBegin = begin)
 
-        val fakeTime = LocalDateTime.of(2020, 1, 1, 1, 0, 0)
-        val secondToInsert = basicTimeRecord.copy(sessionBegin = fakeTime)
+        statefulGameTimer.beginLogging("test", serverId, record)
+        val actual = statefulGameTimer.endLogging("test", serverId, end)
 
-        val toPlayingFirst = CurrentlyPlaying.from(firstToInsert, serverId)
-        val toPlayingSecond = CurrentlyPlaying.from(secondToInsert, serverId)
-        setupCurrentlyPlayingService(toPlayingFirst)
-        setupCurrentlyPlayingService(toPlayingSecond)
+        assertThat(actual)
+            .isEqualTo(Err(StateChangedTooFast("test", record.copy(sessionEnd = end))))
+        assertThat(sessions.getByDiscordUserId("test")).isNull()
+        verify { timerRepository wasNot called }
+    }
+
+    @Test
+    fun `A session of exactly five seconds is saved`() {
+        val begin = LocalDateTime.of(2020, 1, 1, 1, 0, 0)
+        val end = begin.plusSeconds(5)
+        val record = basicTimeRecord.copy(sessionBegin = begin)
         every { timerRepository.saveTimeRecord(any()) } returns Unit
 
-        gameTimer.beginLogging("test", serverId, firstToInsert)
-        gameTimer.beginLogging("test", "test server 2", secondToInsert)
+        statefulGameTimer.beginLogging("test", serverId, record)
+        val actual = statefulGameTimer.endLogging("test", serverId, end)
 
-        gameTimer.endLogging("test", serverId, later)
-        gameTimer.endLogging("test", "test server 2", later)
-
-        verify(exactly = 1) {
-            timerRepository.saveTimeRecord(record = not(firstToInsert.copy(sessionEnd = later)))
-            timerRepository.saveTimeRecord(record = secondToInsert.copy(sessionEnd = later))
-        }
-
-        confirmVerified(timerRepository)
+        assertThat(actual).isEqualTo(Ok(Unit))
+        assertThat(sessions.getByDiscordUserId("test")).isNull()
+        verify(exactly = 1) { timerRepository.saveTimeRecord(record.copy(sessionEnd = end)) }
     }
 
     @Test

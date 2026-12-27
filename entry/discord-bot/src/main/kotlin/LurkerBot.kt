@@ -24,7 +24,7 @@ suspend fun main() {
 
     dependencies.currentlyPlayingService.clearAll()
 
-    RegisterCommands(client, userTracker).initialize()
+    RegisterCommands(client, userTracker, dependencies.currentlyPlayingService).initialize()
 
     client.on<PresenceUpdateEvent> { gameTimeTracker.processEvent(this) }
 
