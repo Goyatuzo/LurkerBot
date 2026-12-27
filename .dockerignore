@@ -1,0 +1,29 @@
+# Everything stays out of the build context unless it is listed here, so that .env, .git and the
+# database in mongo-volume can't end up in an image.
+*
+
+!gradlew
+!gradle
+!gradle.properties
+!settings.gradle.kts
+!build.gradle.kts
+!plyd
+!entry
+
+# Not wanted from inside those directories either
+**/.env*
+**/*.env
+**/.claude
+**/.idea
+**/.DS_Store
+**/Dockerfile
+**/.gradle
+**/.kotlin
+**/build
+**/out
+**/*.iml
+
+# The images don't run tests, so changing one shouldn't rebuild them
+**/src/test
+**/src/testFixtures
+**/src/integrationTest

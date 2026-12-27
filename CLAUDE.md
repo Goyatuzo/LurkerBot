@@ -10,7 +10,7 @@ The sibling project [LurkerSite](https://github.com/Goyatuzo/LurkerSite) (usuall
 
 ## Commands
 
-The build uses JDK 25 (`jdk` in `gradle/libs.versions.toml`), which Gradle downloads if needed. Gradle itself needs JDK 17 or later to start. When changing the version, also change CI and the `Dockerfile`.
+The build uses JDK 25 (`jdk` in `gradle/libs.versions.toml`), which Gradle downloads if needed. Gradle itself needs JDK 17 or later to start. When changing the version, also change CI and both Dockerfiles.
 
 ```sh
 ./gradlew build            # Compile, spotlessCheck and unit tests. CI runs this and integrationTest on every PR
@@ -34,7 +34,8 @@ java -jar entry/discord-bot/build/libs/lurkerbot-bot-fat.jar
 # Run the web app on port 8080 (override with PORT); -Pdevelopment turns on Ktor development mode
 ./gradlew :entry:web:run -Pdevelopment
 
-docker compose up -d       # Local MongoDB on 27017 (user / password)
+docker compose up -d mongodb   # Local MongoDB on 27017 (user / password)
+docker compose up --build      # MongoDB, the bot and the web app. Needs a .env file; see README.md
 ```
 
 Environment variables:
@@ -49,7 +50,7 @@ Gradle multi-module project; dependency versions live in `gradle/libs.versions.t
 
 - `plyd/plyd-core`: domain models, services and repository **interfaces**. It knows nothing about Discord or MongoDB.
 - `plyd/plyd-mongodb`: implementations of those interfaces with the official MongoDB Kotlin driver. Each repository file maps its models to and from BSON documents by hand.
-- `plyd/plyd-dependencies`: `PlydDependencies`, the hand-written wiring that builds the Mongo client, repositories and services. Register new services here.
+- `plyd/plyd-dependencies`: `PlydDependencies`, the hand-written wiring that builds the Mongo client, repositories and services. Register new services here. It also brings in Logback and `logback.xml`, the logging setup of both apps.
 - `entry/discord-bot`: Kord event handlers and slash commands. New commands implement `BotCommand` and are added to the list in `RegisterCommands`.
 - `entry/web`: Ktor and Pebble app with JSON endpoints and server-rendered user pages. It overlaps with LurkerSite but is separate from it.
 
@@ -93,5 +94,9 @@ Two modules have an `integrationTest` source set, which uses Testcontainers to r
 
 ## Deployment
 
-- The `Dockerfile` builds only the web app. The bot's stages are commented out.
-- The `Procfile` points at `web-0.0.1.jar`, which the current build does not produce (it produces `web.jar` and `lurkerbot-web-fat.jar`).
+- Each app has its own `Dockerfile`, `entry/discord-bot/Dockerfile` and `entry/web/Dockerfile`, which builds only that app. Both use the top of the repository as their build context. The server runs `linux/amd64`.
+- A new module needs its own `COPY` line for its build file in the Dockerfile of each app that uses it, and its directory has to exist in the other one. `.dockerignore` lists what may enter the build context, so a new top-level directory has to be added there too.
+- Both images set the time zone to UTC (see [Shared database](#shared-database)). Each app logs its time zone at startup.
+- Logs go to stdout at INFO, with times in UTC. What users play is only logged at DEBUG, so that `docker logs` doesn't become a second play history.
+- `docker-compose.yml` is for local use, so it doesn't set `env`. Don't add `PRODUCTION` there.
+- CI builds both images on every PR and smoke-tests them through Compose, without a real bot token.

@@ -1,4 +1,4 @@
-version: '3'
+# For running everything locally. Reads LURKER_BOT_DEV_TOKEN from .env; see README.md.
 services:
   mongodb:
     # MongoDB can't open a volume that is more than one major version behind. To keep the data in a
@@ -13,3 +13,46 @@ services:
       - ./mongo-volume:/data/db
     ports:
       - "27017:27017"
+    healthcheck:
+      # Connects by service name because on its first start MongoDB creates the user in a temporary
+      # server, which only listens on localhost. That one must not count as ready.
+      # It only opens a connection, because mongosh leaves a log file in mongo-volume each time.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/mongodb/27017"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  bot:
+    build:
+      context: .
+      dockerfile: entry/discord-bot/Dockerfile
+    environment:
+      # Always the database above. A LURKER_BOT_DB meant for running outside Docker says localhost,
+      # which inside a container is the container itself.
+      LURKER_BOT_DB: mongodb://user:password@mongodb:27017
+      # Has a name of its own, so that a production token in the shell can't end up here. Not marked
+      # as required, because that would stop `docker compose up -d mongodb` too.
+      LURKER_BOT_TOKEN: ${LURKER_BOT_DEV_TOKEN:-}
+      # `env` is left out on purpose: PRODUCTION would replace the bot's global slash commands
+    logging: &log-limit
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: entry/web/Dockerfile
+    environment:
+      LURKER_BOT_DB: mongodb://user:password@mongodb:27017
+    ports:
+      - "${PORT:-8080}:8080"
+    logging: *log-limit
+    depends_on:
+      mongodb:
+        condition: service_healthy

@@ -12,8 +12,15 @@ import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.Intents
 import dev.kord.gateway.PrivilegedIntent
+import java.time.ZoneId
+import mu.KotlinLogging
+
+private val logger = KotlinLogging.logger {}
 
 suspend fun main() {
+    // Session times are stored in this zone, and are only correct when it is UTC.
+    logger.info { "Starting the bot. Time zone: ${ZoneId.systemDefault()}" }
+
     val client = Kord(System.getenv("LURKER_BOT_TOKEN"))
 
     val dependencies = PlydDependencies()

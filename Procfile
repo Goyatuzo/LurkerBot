@@ -1,1 +1,0 @@
-web: java -jar entry/web/build/libs/web-0.0.1.jar

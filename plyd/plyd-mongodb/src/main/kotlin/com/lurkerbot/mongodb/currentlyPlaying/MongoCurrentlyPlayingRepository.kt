@@ -28,7 +28,7 @@ class MongoCurrentlyPlayingRepository(private val mongoClient: MongoClient) :
             currentlyPlaying.toDocument(),
             ReplaceOptions().upsert(true),
         )
-        logger.info { "Saved currently playing: $currentlyPlaying" }
+        logger.debug { "Saved currently playing: $currentlyPlaying" }
     }
 
     override fun getByDiscordUserId(userId: String): CurrentlyPlaying? {
@@ -39,7 +39,7 @@ class MongoCurrentlyPlayingRepository(private val mongoClient: MongoClient) :
     override fun removeByDiscordUserId(userId: String) {
         val collection = getCurrentlyPlayingCollection()
         collection.deleteMany(eq("userId", userId))
-        logger.info { "Deleting currently playing for user: $userId" }
+        logger.debug { "Deleting currently playing for user: $userId" }
     }
 
     override fun clearCurrentlyPlaying() {

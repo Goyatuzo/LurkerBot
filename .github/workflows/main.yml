@@ -32,3 +32,98 @@ jobs:
       # The runner already has Docker, which Testcontainers uses to start MongoDB
       - name: Integration Tests
         run: ./gradlew integrationTest
+
+  images:
+    name: Build and Smoke-test Images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # What the server runs
+      DOCKER_DEFAULT_PLATFORM: linux/amd64
+      # Makes the image names lurkerbot-bot and lurkerbot-web
+      COMPOSE_PROJECT_NAME: lurkerbot
+    defaults:
+      run:
+        # Naming the shell turns on pipefail
+        shell: bash
+    steps:
+
+      - name: Fetch Sources
+        uses: actions/checkout@v7
+
+      # Before .env exists, because using only the database must not need a bot token
+      - name: Start MongoDB
+        run: docker compose up -d --wait --wait-timeout 180 mongodb
+
+      # The placeholder in .env.example serves as the fake token
+      - name: Build Images
+        run: |
+          cp .env.example .env
+          docker compose build
+          for app in bot web; do
+            platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "lurkerbot-$app")
+            echo "$app: $platform"
+            [ "$platform" = linux/amd64 ]
+          done
+
+      - name: Web App Answers
+        run: |
+          docker compose up -d web
+          for path in / /api/past-week; do
+            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --fail --retry 30 --retry-delay 2 --retry-all-errors --max-time 10 \
+              "http://localhost:8080$path")
+            echo "$path: $status"
+            [ "$status" = 200 ]
+          done
+
+      # As far as the bot gets without a real token
+      - name: Bot Reaches Discord
+        run: |
+          # Discord gives an empty token the same answer, so check that the bot gets the one in .env,
+          # and that it can reach the database, which it only uses after logging in
+          docker compose run --rm --no-deps -T --entrypoint bash bot -c \
+            '[ "$LURKER_BOT_TOKEN" = replace-with-your-bot-token ] && [[ "$LURKER_BOT_DB" == *@mongodb:27017 ]] && exec 3<>/dev/tcp/mongodb/27017' \
+            || { echo 'The bot has the wrong token or cannot reach the database'; exit 1; }
+
+          # Retried in case Discord doesn't answer
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt"
+            docker compose up -d --force-recreate bot
+            timeout 120 docker wait "$(docker compose ps --all --quiet bot)" || true
+            docker compose logs bot 2>&1 | tee bot-start.log
+            grep '401: Unauthorized' bot-start.log && exit 0
+          done
+          exit 1
+
+      - name: Logs, Time Zone and User
+        run: |
+          startup='^[0-9-]{10}T[0-9:.]{12}Z INFO .*Time zone: UTC$'
+          for app in bot web; do
+            echo "== $app"
+            docker compose logs --no-color --no-log-prefix "$app" > "$app.log" 2>&1
+            grep -E "$startup" "$app.log"
+            uid=$(docker compose run --rm --no-deps -T --entrypoint id "$app" -u)
+            echo "uid: $uid"
+            [ "$uid" -ne 0 ]
+          done
+
+          echo "== web, running process"
+          [ "$(docker compose exec -T web stat -c %u /proc/1)" -ne 0 ]
+
+          # The bot writes session times, so it must stay in UTC even if the host sets another zone.
+          # It exits with an error because of the fake token.
+          echo "== bot, started with another time zone"
+          timeout 120 docker compose run --rm --no-deps -T -e TZ=America/New_York bot > bot-tz.log 2>&1 || true
+          grep -E "$startup" bot-tz.log
+
+          if grep -F -e replace-with-your-bot-token -e user:password ./*.log; then
+            echo 'A log contains the bot token or the database password'
+            exit 1
+          fi
+
+      - name: Container Logs
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color
