@@ -1,0 +1,92 @@
+name: Publish Images
+
+# Tests each commit on main and each release tag, then publishes the images that passed to GitHub
+# Container Registry. Pull requests only run main.yml, which can't publish.
+on:
+  push:
+    branches: [ main ]
+    # A tag like v1.2.3 publishes 1.2.3
+    tags: [ 'v[0-9]+.[0-9]+.[0-9]+' ]
+
+permissions: { }
+
+# There is no concurrency group on purpose: one would cancel the older runs waiting in it, and their
+# commits would never be published. "Update latest" takes care of the order instead.
+
+jobs:
+  test:
+    name: Test
+    if: github.repository == 'Goyatuzo/LurkerBot' # Not in forks, which can't publish
+    permissions:
+      contents: read
+    uses: ./.github/workflows/main.yml
+
+  # The only job that can write packages. It doesn't check out the repository, run anything from it,
+  # or use third-party actions.
+  publish:
+    name: Publish
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # Needed to see which commit is the newest
+      packages: write
+    env:
+      IMAGE: ghcr.io/goyatuzo/lurkerbot
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The very images that were tested, not a second build
+      - name: Download Images
+        uses: actions/download-artifact@v8
+        with:
+          name: images
+
+      - name: Load Images
+        run: docker load --input images.tar
+
+      - name: Log In
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+
+      - name: Publish Commit or Version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            # Refuse a release tag that was put on a commit that isn't on main
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$GITHUB_SHA" --jq .status)
+            if [ "$status" != identical ] && [ "$status" != behind ]; then
+              echo "::error::$GITHUB_REF_NAME is not on main, so it was not published"
+              exit 1
+            fi
+            tag=${GITHUB_REF_NAME#v}
+          else
+            tag=$GITHUB_SHA
+          fi
+          for app in bot web; do
+            docker tag "lurkerbot-$app" "$IMAGE-$app:$tag"
+            docker push "$IMAGE-$app:$tag"
+          done
+          echo "Published both images as $tag." >> "$GITHUB_STEP_SUMMARY"
+
+      # Runs after both images are up, so latest never moves for one when the other can't be published.
+      # Only the newest commit may move it, so neither a slow run nor an old one that is run again can
+      # move it back. If the newest commit fails its tests, latest waits for the next one that passes.
+      - name: Update latest
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          newest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::notice::latest was not moved, because main is already at $newest"
+            exit 0
+          fi
+          for app in bot web; do
+            docker tag "lurkerbot-$app" "$IMAGE-$app:latest"
+            docker push "$IMAGE-$app:latest"
+          done
+          echo 'Moved latest to it.' >> "$GITHUB_STEP_SUMMARY"

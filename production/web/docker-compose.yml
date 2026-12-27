@@ -1,0 +1,20 @@
+# For running the published web app on a server. Reads its settings from .env in the same directory; see
+# "Running it in production" in README.md. The bot has its own file and can run without this one.
+name: lurkerbot-production-web
+
+services:
+  web:
+    image: ghcr.io/goyatuzo/lurkerbot-web:${LURKERBOT_TAG:-latest}
+    environment:
+      LURKER_BOT_DB: ${LURKER_BOT_DB:?set it in the .env file next to docker-compose.yml}
+    # Lets LURKER_BOT_DB use host.docker.internal for a database on the server itself
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

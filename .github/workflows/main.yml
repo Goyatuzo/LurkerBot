@@ -1,5 +1,9 @@
 name: Build and Test
-on: [ pull_request ]
+on:
+  pull_request:
+  # publish.yml runs these jobs too, before it publishes
+  workflow_call:
+
 permissions:
   contents: read
 
@@ -42,6 +46,8 @@ jobs:
       DOCKER_DEFAULT_PLATFORM: linux/amd64
       # Makes the image names lurkerbot-bot and lurkerbot-web
       COMPOSE_PROJECT_NAME: lurkerbot
+      # Newer Docker versions would add build details as a second, "unknown/unknown" platform
+      BUILDX_NO_DEFAULT_ATTESTATIONS: 1
     defaults:
       run:
         # Naming the shell turns on pipefail
@@ -51,6 +57,33 @@ jobs:
       - name: Fetch Sources
         uses: actions/checkout@v7
 
+      - name: Check Production Compose Files
+        run: |
+          for app in bot web; do
+            cp "production/$app/.env.example" "production/$app/.env"
+          done
+
+          # refuses APP MISSING [NAME=VALUE...]: with only these values, it must ask for MISSING
+          refuses() {
+            local app=$1 missing=$2 message
+            shift 2
+            if message=$(env "$@" docker compose -f "production/$app/docker-compose.yml" config --quiet 2>&1); then
+              echo "$app: accepted a missing $missing"
+              return 1
+            fi
+            echo "$app: $message"
+            grep -q "$missing is missing" <<< "$message"
+          }
+          # The token for local use must not count as the production one
+          refuses bot LURKER_BOT_TOKEN LURKER_BOT_DB=fake LURKER_BOT_DEV_TOKEN=fake
+          refuses bot LURKER_BOT_DB LURKER_BOT_TOKEN=fake
+          refuses web LURKER_BOT_DB
+
+          LURKER_BOT_TOKEN=fake LURKER_BOT_DB=fake \
+            docker compose -f production/bot/docker-compose.yml config --quiet
+          # Needs no token
+          LURKER_BOT_DB=fake docker compose -f production/web/docker-compose.yml config --quiet
+
       # Before .env exists, because using only the database must not need a bot token
       - name: Start MongoDB
         run: docker compose up -d --wait --wait-timeout 180 mongodb
@@ -59,11 +92,15 @@ jobs:
       - name: Build Images
         run: |
           cp .env.example .env
-          docker compose build
+          commit=$(git rev-parse HEAD)
+          docker compose build --build-arg REVISION="$commit"
           for app in bot web; do
             platform=$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "lurkerbot-$app")
             echo "$app: $platform"
             [ "$platform" = linux/amd64 ]
+            revision=$(docker image inspect \
+              --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "lurkerbot-$app")
+            [ "$revision" = "$commit" ]
           done
 
       - name: Web App Answers
@@ -121,6 +158,23 @@ jobs:
             echo 'A log contains the bot token or the database password'
             exit 1
           fi
+
+      # Only for publish.yml, which never runs for pull requests
+      - name: Save Images
+        if: github.event_name == 'push'
+        run: docker save --output images.tar lurkerbot-bot lurkerbot-web
+
+      - name: Upload Images
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: images
+          path: images.tar
+          if-no-files-found: error
+          # Long enough to run a failed publish job again
+          retention-days: 7
+          # Lets the whole run be run again
+          overwrite: true
 
       - name: Container Logs
         if: failure()
