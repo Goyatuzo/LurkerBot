@@ -8,11 +8,14 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
 import java.util.TimeZone
+import kotlin.random.Random
 import kotlinx.datetime.toKotlinLocalDateTime
+import org.bson.BsonUndefined
+import org.bson.Document
 import org.junit.Test
 
-class KMongoTimerRepositoryTest : MongoIntegrationTest() {
-    private val repository = KMongoTimerRepository(mongoClient)
+class MongoTimerRepositoryTest : MongoIntegrationTest() {
+    private val repository = MongoTimerRepository(mongoClient)
 
     private val noon = LocalDateTime.of(2022, 1, 1, 12, 0)
 
@@ -32,11 +35,18 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
         repository.saveTimeRecord(timeRecord(noon, noon.plusHours(1), "Dota 2"))
         repository.saveTimeRecord(timeRecord(noon, noon.plusMinutes(90), "Dota 2"))
         repository.saveTimeRecord(timeRecord(noon, noon.plusHours(9), "Dota 2", userId = "5678"))
+        // Enough games that they don't come back in the right order by luck
+        val others = (3..12).map { "Game $it" to it.toDouble() }.shuffled(Random(1))
+        others.forEach { (game, hours) ->
+            repository.saveTimeRecord(timeRecord(noon, noon.plusHours(hours.toLong()), game))
+        }
 
         val totals = repository.getSummedTimeRecordsFor("1234", noon)
 
         assertThat(totals.map { it.gameName to it.time })
-            .containsExactly("Dota 2" to 2.5, "Chess" to 0.5)
+            .containsExactlyElementsIn(
+                others.sortedByDescending { it.second } + listOf("Dota 2" to 2.5, "Chess" to 0.5),
+            )
             .inOrder()
         assertThat(totals.last().date).isEqualTo(noon.plusMinutes(30).toKotlinLocalDateTime())
     }
@@ -157,5 +167,68 @@ class KMongoTimerRepositoryTest : MongoIntegrationTest() {
                     .isEmpty()
             }
         }
+    }
+
+    /** The bot stored these fields before it was rewritten in Kotlin. */
+    private fun oldRecord(begin: LocalDateTime, end: LocalDateTime) =
+        Document("sessionBegin", Date.from(begin.toInstant(ZoneOffset.UTC)))
+            .append("sessionEnd", Date.from(end.toInstant(ZoneOffset.UTC)))
+            .append("gameName", "League of Legends")
+            .append("userId", "1234")
+            .append("gameDetail", "Ranked")
+            .append("gameState", null)
+            .append("gameType", "Ahri")
+
+    @Test
+    fun `Old records with missing and unknown fields can be read`() {
+        rawCollection("game_time")
+            .insertOne(
+                oldRecord(noon, noon.plusHours(1)).append("smallAssetText", BsonUndefined()),
+            )
+
+        assertThat(repository.mostRecentEntries("1234", 1))
+            .containsExactly(
+                timeRecord(
+                    noon,
+                    noon.plusHours(1),
+                    "League of Legends",
+                    gameDetail = "Ranked",
+                    gameState = null,
+                    largeAssetText = null,
+                    smallAssetText = null,
+                ),
+            )
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon))
+            .containsExactly(
+                GameTimeSum(
+                    "League of Legends",
+                    noon.plusHours(1).toKotlinLocalDateTime(),
+                    1.0,
+                ),
+            )
+        assertThat(repository.getSummedGameTimeRecordsFor("1234", "League of Legends", noon))
+            .containsExactly(GameTimeDetailedSum(1.0, null, "Ranked", null, null))
+    }
+
+    @Test
+    fun `A record without a start counts as no time instead of failing`() {
+        rawCollection("game_time")
+            .insertOne(oldRecord(noon, noon.plusHours(1)).apply { remove("sessionBegin") })
+
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.time })
+            .containsExactly(0.0)
+        assertThat(repository.getSummedGameTimeRecordsFor("1234", "League of Legends", noon))
+            .containsExactly(GameTimeDetailedSum(0.0, null, "Ranked", null, null))
+    }
+
+    @Test
+    fun `Text that was stored as a number can be read`() {
+        rawCollection("game_time")
+            .insertOne(oldRecord(noon, noon.plusHours(1)).append("gameName", 2048))
+
+        assertThat(repository.mostRecentEntries("1234", 1).map { it.gameName })
+            .containsExactly("2048")
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.gameName })
+            .containsExactly("2048")
     }
 }

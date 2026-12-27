@@ -34,12 +34,12 @@ tasks.check { dependsOn(integrationTest.classesTaskName) }
 
 dependencies {
     implementation(project(":plyd:plyd-core"))
-    implementation(libs.kmongo)
+    implementation(libs.mongodb.driver)
     implementation(libs.kotlinLogging)
     implementation(libs.kotlinx.dateTime)
 
     testFixturesApi(project(":plyd:plyd-core"))
-    testFixturesApi(libs.kmongo)
+    testFixturesApi(libs.mongodb.driver)
     testFixturesApi(libs.testcontainers.mongodb)
     testFixturesApi(libs.googleTruth)
 

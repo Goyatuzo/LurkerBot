@@ -3,10 +3,11 @@ package com.lurkerbot.mongodb.discordUser
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.discordUser.UserInDiscord
 import com.lurkerbot.mongodb.MongoIntegrationTest
+import org.bson.Document
 import org.junit.Test
 
-class KMongoDiscordUserRepositoryTest : MongoIntegrationTest() {
-    private val repository = KMongoDiscordUserRepository(mongoClient)
+class MongoDiscordUserRepositoryTest : MongoIntegrationTest() {
+    private val repository = MongoDiscordUserRepository(mongoClient)
 
     private val user = UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
     private val otherUser =
@@ -51,5 +52,25 @@ class KMongoDiscordUserRepositoryTest : MongoIntegrationTest() {
         repository.removeUserInDiscord(user.copy(username = "renamed since"))
 
         assertThat(repository.getAllUsers()).containsExactly("5678", otherUser)
+    }
+
+    @Test
+    fun `Unknown fields of a user can be read past, and survive an update`() {
+        rawCollection("discord_db_user")
+            .insertOne(
+                Document("userId", "1234")
+                    .append("discriminator", "0042")
+                    .append("username", "lurker")
+                    .append("unknown", true),
+            )
+
+        assertThat(repository.getUserInDiscord("1234")).isEqualTo(user)
+        assertThat(repository.getAllUsers()).containsExactly("1234", user)
+
+        repository.saveUserInDiscord(user.copy(username = "renamed"))
+
+        val stored = rawCollection("discord_db_user").find().single()
+        assertThat(stored["username"]).isEqualTo("renamed")
+        assertThat(stored["unknown"]).isEqualTo(true)
     }
 }

@@ -2,8 +2,8 @@ package com.lurkerbot.mongodb
 
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.discordUser.UserInDiscord
-import com.lurkerbot.mongodb.discordUser.KMongoDiscordUserRepository
-import com.lurkerbot.mongodb.gameTime.KMongoTimerRepository
+import com.lurkerbot.mongodb.discordUser.MongoDiscordUserRepository
+import com.lurkerbot.mongodb.gameTime.MongoTimerRepository
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
@@ -15,8 +15,8 @@ import org.junit.Test
  * fails, LurkerSite needs a matching change and existing documents may need migrating.
  */
 class LurkerSiteContractTest : MongoIntegrationTest() {
-    private val timerRepository = KMongoTimerRepository(mongoClient)
-    private val userRepository = KMongoDiscordUserRepository(mongoClient)
+    private val timerRepository = MongoTimerRepository(mongoClient)
+    private val userRepository = MongoDiscordUserRepository(mongoClient)
 
     private val begin = LocalDateTime.of(2022, 1, 1, 12, 0)
     private val end = begin.plusMinutes(90)

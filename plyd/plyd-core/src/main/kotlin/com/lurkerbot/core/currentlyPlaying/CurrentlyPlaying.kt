@@ -3,8 +3,7 @@ package com.lurkerbot.core.currentlyPlaying
 import com.lurkerbot.core.gameTime.TimeRecord
 import java.time.LocalDateTime
 
-data class CurrentlyPlaying
-internal constructor(
+data class CurrentlyPlaying(
     val sessionBegin: LocalDateTime,
     val gameName: String,
     val userId: String,

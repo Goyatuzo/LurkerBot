@@ -1,7 +1,11 @@
 version: '3'
 services:
   mongodb:
-    image: mongo:5.0.11
+    # MongoDB can't open a volume that is more than one major version behind. To keep the data in a
+    # mongo-volume made by 5.0, run 6.0 on it before 7.0, and on each version set
+    # featureCompatibilityVersion to that version before moving on. Otherwise delete mongo-volume.
+    # 7.0 rather than 8.0, which refuses to start on some newer Linux kernels: see SERVER-125742.
+    image: mongo:7.0.50
     environment:
       - MONGO_INITDB_ROOT_USERNAME=user
       - MONGO_INITDB_ROOT_PASSWORD=password
