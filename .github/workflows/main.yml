@@ -23,3 +23,7 @@ jobs:
       # Build application
       - name: Test and Build
         run: ./gradlew build
+
+      # The runner already has Docker, which Testcontainers uses to start MongoDB
+      - name: Integration Tests
+        run: ./gradlew integrationTest

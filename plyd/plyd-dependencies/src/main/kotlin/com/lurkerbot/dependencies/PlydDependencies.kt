@@ -13,8 +13,8 @@ import com.lurkerbot.mongodb.discordUser.KMongoDiscordUserRepository
 import com.lurkerbot.mongodb.gameTime.KMongoTimerRepository
 import org.litote.kmongo.KMongo
 
-class PlydDependencies() {
-    private val mongoClient = KMongo.createClient(System.getenv("LURKER_BOT_DB"))
+class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")) {
+    private val mongoClient = KMongo.createClient(connectionString)
     val timerRepository: TimerRepository = KMongoTimerRepository(mongoClient)
     val userRepository: DiscordUserRepository = KMongoDiscordUserRepository(mongoClient)
     val currentlyPlayingRepository: CurrentlyPlayingRepository =
