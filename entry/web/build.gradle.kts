@@ -31,17 +31,19 @@ dependencies {
     implementation(libs.ktor.serialization.jvm.kotlinx.json)
 
     testImplementation(libs.ktor.server.jvm.tests)
-    testImplementation(libs.mockK)
+    // MockK's newer coroutines don't work with Ktor 2, so keep the version the app itself uses.
+    testImplementation(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
     testImplementation(libs.googleTruth)
     testImplementation(libs.kotlinx.dateTime)
 }
 
-val fatJar = task("fatJar", type = Jar::class) {
+tasks.register<Jar>("fatJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveBaseName = "lurkerbot-web-fat"
     manifest {
         attributes["Main-Class"] = "com.lurkerbot.web.ApplicationKt"
     }
-    from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
+    dependsOn(configurations.runtimeClasspath)
+    from({ configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) } })
     with(tasks.jar.get() as CopySpec)
 }

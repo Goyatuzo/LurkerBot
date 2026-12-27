@@ -10,7 +10,7 @@ repositories {
 
 // Follows a session from a Discord event to the web app. Kept apart from `test` because it needs
 // Docker.
-val integrationTest: SourceSet by sourceSets.creating {
+val integrationTest: SourceSet = sourceSets.create("integrationTest") {
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += sourceSets.main.get().output
 }
@@ -38,24 +38,30 @@ dependencies {
     implementation("dev.kord:kord-core:0.8.0-M16")
 
     testImplementation(libs.googleTruth)
-    testImplementation(libs.mockK)
+    // MockK would raise coroutines above the version the bot runs with.
+    testImplementation(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
 
     "integrationTestImplementation"(project(":entry:web"))
     "integrationTestImplementation"(testFixtures(project(":plyd:plyd-mongodb")))
     "integrationTestImplementation"(libs.ktor.server.jvm.tests)
-    "integrationTestImplementation"(libs.mockK)
+    // MockK's newer coroutines don't work with Ktor 2, which the web app runs on.
+    "integrationTestImplementation"(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    kotlinOptions.freeCompilerArgs += "-opt-in=kotlin.RequiresOptIn"
+tasks.register<JavaExec>("run") {
+    description = "Runs the bot on the JDK the build uses."
+    group = "application"
+    mainClass = "com.lurkerbot.LurkerBotKt"
+    classpath = sourceSets.main.get().runtimeClasspath
 }
 
-val fatJar = task("fatJar", type = Jar::class) {
+tasks.register<Jar>("fatJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveBaseName = "lurkerbot-bot-fat"
     manifest {
         attributes["Main-Class"] = "com.lurkerbot.LurkerBotKt"
     }
-    from(configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) })
+    dependsOn(configurations.runtimeClasspath)
+    from({ configurations.runtimeClasspath.get().map { if (it.isDirectory) it else zipTree(it) } })
     with(tasks.jar.get() as CopySpec)
 }
