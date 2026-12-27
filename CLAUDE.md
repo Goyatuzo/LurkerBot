@@ -85,7 +85,7 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 
 ## Testing
 
-Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. The JUnit 5 entries in the version catalog are unused and `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
+Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
 
 Two modules have an `integrationTest` source set, which uses Testcontainers to run against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs them on every PR and before publishing.
 

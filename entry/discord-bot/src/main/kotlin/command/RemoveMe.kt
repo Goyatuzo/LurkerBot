@@ -4,7 +4,7 @@ import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.discordUser.UserTracker
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.ApplicationCommandInteraction
-import mu.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLogging
 
 class RemoveMe(
     private val userTracker: UserTracker,

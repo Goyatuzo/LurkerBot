@@ -7,8 +7,8 @@ import dev.kord.core.behavior.createApplicationCommands
 import dev.kord.core.entity.interaction.ApplicationCommandInteraction
 import dev.kord.core.event.interaction.InteractionCreateEvent
 import dev.kord.core.on
+import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.collectIndexed
-import mu.KotlinLogging
 
 class RegisterCommands(
     private val client: Kord,
@@ -25,13 +25,13 @@ class RegisterCommands(
 
     suspend fun initialize() {
         client.getGlobalApplicationCommands().collectIndexed { _, command ->
-            logger.warn("Deleting global command: ${command.name}")
+            logger.warn { "Deleting global command: ${command.name}" }
             command.delete()
         }
 
         client.guilds.collectIndexed { _, guild ->
             guild.getApplicationCommands().collectIndexed { _, command ->
-                logger.warn("Deleting guild command: ${command.name} from ${guild.name}")
+                logger.warn { "Deleting guild command: ${command.name} from ${guild.name}" }
                 command.delete()
             }
         }

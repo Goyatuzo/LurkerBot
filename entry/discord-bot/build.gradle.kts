@@ -36,8 +36,10 @@ dependencies {
     implementation(project(":plyd:plyd-dependencies"))
     implementation(project(":plyd:plyd-core"))
     implementation("dev.kord:kord-core:0.8.0-M16")
+    // Kord also brings an older kotlin-logging, in the `mu` package. Only Kord uses that one.
+    implementation(libs.kotlinLogging)
 
-    testImplementation(libs.googleTruth)
+    testImplementation(libs.bundles.googleTruth)
     // MockK would raise coroutines above the version the bot runs with.
     testImplementation(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
 

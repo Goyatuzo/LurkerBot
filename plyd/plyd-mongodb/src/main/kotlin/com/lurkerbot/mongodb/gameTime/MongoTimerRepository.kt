@@ -25,9 +25,9 @@ import com.mongodb.client.model.Projections.include
 import com.mongodb.client.model.Sorts.descending
 import com.mongodb.kotlin.client.MongoClient
 import com.mongodb.kotlin.client.MongoCollection
+import io.github.oshai.kotlinlogging.KotlinLogging
 import java.time.LocalDateTime
 import kotlinx.datetime.toKotlinLocalDateTime
-import mu.KotlinLogging
 import org.bson.Document
 
 class MongoTimerRepository(private val mongoClient: MongoClient) : TimerRepository {

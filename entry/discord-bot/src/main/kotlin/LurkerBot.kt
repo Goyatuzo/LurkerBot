@@ -12,10 +12,16 @@ import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.Intents
 import dev.kord.gateway.PrivilegedIntent
+import io.github.oshai.kotlinlogging.KotlinLogging
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import java.time.ZoneId
-import mu.KotlinLogging
 
-private val logger = KotlinLogging.logger {}
+private val logger = run {
+    // Stops kotlin-logging from printing a line of its own that isn't in the logs' format. It has
+    // to be set before the first logger is created.
+    KotlinLoggingConfiguration.logStartupMessage = false
+    KotlinLogging.logger {}
+}
 
 suspend fun main() {
     // Session times are stored in this zone, and are only correct when it is UTC.
