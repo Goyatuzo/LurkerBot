@@ -16,7 +16,10 @@ fun Application.configureUserResource(gameTimeService: GameTimeService) {
                 call.respond(HttpStatusCode.NotFound)
             } else {
                 call.respond(
-                    gameTimeService.getTimesForDiscordUserById(discordUserId, LocalDateTime.now())
+                    gameTimeService.getTimesForDiscordUserById(
+                        discordUserId,
+                        LocalDateTime.now().minusWeeks(2)
+                    )
                 )
             }
         }
@@ -28,15 +31,6 @@ fun Application.configureUserResource(gameTimeService: GameTimeService) {
             if (discordUserId.isNullOrEmpty() || gameName.isNullOrEmpty()) {
                 call.respond(HttpStatusCode.NotFound)
             } else {
-
-                val times =
-                    gameTimeService.getTimesForDiscordUserByIdAndGame(
-                        discordUserId,
-                        gameName,
-                        LocalDateTime.now().minusWeeks(2)
-                    )
-                println(times)
-
                 call.respond(
                     gameTimeService.getTimesForDiscordUserByIdAndGame(
                         discordUserId,

@@ -31,6 +31,9 @@ dependencies {
     implementation(libs.ktor.serialization.jvm.kotlinx.json)
 
     testImplementation(libs.ktor.server.jvm.tests)
+    testImplementation(libs.mockK)
+    testImplementation(libs.googleTruth)
+    testImplementation(libs.kotlinx.dateTime)
 }
 
 val fatJar = task("fatJar", type = Jar::class) {

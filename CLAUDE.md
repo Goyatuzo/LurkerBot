@@ -13,13 +13,16 @@ The sibling project [LurkerSite](https://github.com/Goyatuzo/LurkerSite) (usuall
 CI, Docker and Heroku all use JDK 11.
 
 ```sh
-./gradlew build            # What CI runs on every PR: compile, spotlessCheck, all tests
+./gradlew build            # Compile, spotlessCheck and unit tests. CI runs this and integrationTest on every PR
 ./gradlew spotlessApply    # Fix formatting (ktfmt, kotlinlang style); build fails on violations
 
 # Tests for one module, class or method
 ./gradlew :plyd:plyd-core:test
 ./gradlew :plyd:plyd-core:test --tests "com.lurkerbot.core.gameTime.TimerServiceTest"
 ./gradlew :entry:discord-bot:test --tests "*GameTimeTrackerTest.A bot doesn't call anything"
+
+# Integration tests: run the MongoDB code against a real database. Needs Docker; not part of `build`
+./gradlew integrationTest
 
 # Run the bot (there is no Gradle `run` task for it)
 ./gradlew :entry:discord-bot:fatJar
@@ -78,6 +81,8 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 ## Testing
 
 Tests use JUnit 4 (`org.junit.Test`, which arrives transitively through Truth), MockK and Truth. The JUnit 5 entries in the version catalog are unused and `useJUnitPlatform()` is not configured, so write new tests with JUnit 4 annotations.
+
+`plyd-mongodb` has an `integrationTest` source set, which uses Testcontainers to run the repositories against the same MongoDB version as `docker-compose.yml`. Change the two versions together. CI runs it on every PR.
 
 ## Deployment
 
