@@ -8,8 +8,6 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 
 fun Application.configureRouting() {
-    install(Routing)
-
     install(StatusPages) {
         exception<AuthenticationException> { call, _ -> call.respond(HttpStatusCode.Unauthorized) }
         exception<AuthorizationException> { call, _ -> call.respond(HttpStatusCode.Forbidden) }
@@ -18,7 +16,7 @@ fun Application.configureRouting() {
         }
     }
 
-    routing { static("/static") { resources("static") } }
+    routing { staticResources("/static", "static") }
 }
 
 class AuthenticationException : RuntimeException()

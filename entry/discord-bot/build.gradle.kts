@@ -43,9 +43,8 @@ dependencies {
 
     "integrationTestImplementation"(project(":entry:web"))
     "integrationTestImplementation"(testFixtures(project(":plyd:plyd-mongodb")))
-    "integrationTestImplementation"(libs.ktor.server.jvm.tests)
-    // MockK's newer coroutines don't work with Ktor 2, which the web app runs on.
-    "integrationTestImplementation"(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
+    "integrationTestImplementation"(libs.ktor.server.jvm.testHost)
+    "integrationTestImplementation"(libs.mockK)
 }
 
 tasks.register<JavaExec>("run") {

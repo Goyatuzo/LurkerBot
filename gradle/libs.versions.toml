@@ -9,7 +9,7 @@ kotlinCoroutinesVersion = "1.6.4"
 googleTruthVersion = "1.1.3"
 mockKVersion = "1.14.13"
 resultVersion = "1.1.18"
-ktorVersion = "2.3.2"
+ktorVersion = "3.6.3"
 testcontainersVersion = "2.0.5"
 
 [libraries]
@@ -37,7 +37,7 @@ ktor-server-jvm-pebble = { module = "io.ktor:ktor-server-pebble-jvm", version.re
 ktor-server-jvm-contentNegotiation = { module = "io.ktor:ktor-server-content-negotiation-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "ktorVersion" }
 ktor-serialization-jvm-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json-jvm", version.ref = "ktorVersion" }
-ktor-server-jvm-tests = { module = "io.ktor:ktor-server-tests-jvm", version.ref = "ktorVersion" }
+ktor-server-jvm-testHost = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktorVersion" }
 testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb", version.ref = "testcontainersVersion" }
 
 #[bundles]
