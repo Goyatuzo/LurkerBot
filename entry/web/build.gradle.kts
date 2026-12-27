@@ -3,8 +3,6 @@ plugins {
     application
 }
 
-val ktorVersion = "2.1.1"
-
 application {
     mainClass.set("io.ktor.server.netty.EngineMain")
 
@@ -30,9 +28,8 @@ dependencies {
     implementation(libs.ktor.server.jvm.netty)
     implementation(libs.ktor.serialization.jvm.kotlinx.json)
 
-    testImplementation(libs.ktor.server.jvm.tests)
-    // MockK's newer coroutines don't work with Ktor 2, so keep the version the app itself uses.
-    testImplementation(libs.mockK) { exclude(group = "org.jetbrains.kotlinx") }
+    testImplementation(libs.ktor.server.jvm.testHost)
+    testImplementation(libs.mockK)
     testImplementation(libs.googleTruth)
     testImplementation(libs.kotlinx.dateTime)
 }
