@@ -1,0 +1,44 @@
+name: Dependency Submission
+
+# GitHub can't work out Gradle's dependencies by itself, so without this Dependabot can't check them
+# and reports no vulnerabilities.
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write # Needed to submit the dependency graph
+
+# Let the newest push win, so an older run can't overwrite its result
+concurrency:
+  group: dependency-submission
+  cancel-in-progress: true
+
+jobs:
+  dependency-submission:
+    name: Submit Gradle Dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch Sources
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Keep the version in step with gradle/libs.versions.toml
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: corretto
+          java-version: 25
+
+      # Third-party action, pinned to a commit because this job can write to the repository
+      - name: Submit Dependency Graph
+        uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+        env:
+          # Label what ships in the apps as runtime, and test and build tools as development
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_PROJECTS: ':entry:(web|discord-bot)'
+          DEPENDENCY_GRAPH_RUNTIME_INCLUDE_CONFIGURATIONS: 'runtimeClasspath'
