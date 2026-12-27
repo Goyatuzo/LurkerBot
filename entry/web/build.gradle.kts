@@ -19,10 +19,7 @@ dependencies {
     implementation(project(":plyd:plyd-core"))
 
     implementation(libs.ktor.server.jvm.core)
-    implementation(libs.ktor.server.jvm.hostCommon)
     implementation(libs.ktor.server.jvm.statusPages)
-    implementation(libs.ktor.server.jvm.auth)
-    implementation(libs.ktor.server.jvm.sessions)
     implementation(libs.ktor.server.jvm.pebble)
     implementation(libs.ktor.server.jvm.contentNegotiation)
     implementation(libs.ktor.server.jvm.netty)
@@ -30,7 +27,7 @@ dependencies {
 
     testImplementation(libs.ktor.server.jvm.testHost)
     testImplementation(libs.mockK)
-    testImplementation(libs.googleTruth)
+    testImplementation(libs.bundles.googleTruth)
     testImplementation(libs.kotlinx.dateTime)
 }
 

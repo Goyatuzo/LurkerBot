@@ -41,7 +41,7 @@ dependencies {
     testFixturesApi(project(":plyd:plyd-core"))
     testFixturesApi(libs.mongodb.driver)
     testFixturesApi(libs.testcontainers.mongodb)
-    testFixturesApi(libs.googleTruth)
+    testFixturesApi(libs.bundles.googleTruth)
 
     "integrationTestImplementation"(testFixtures(project(":plyd:plyd-mongodb")))
 }

@@ -12,8 +12,16 @@ import com.lurkerbot.mongodb.currentlyPlaying.MongoCurrentlyPlayingRepository
 import com.lurkerbot.mongodb.discordUser.MongoDiscordUserRepository
 import com.lurkerbot.mongodb.gameTime.MongoTimerRepository
 import com.mongodb.kotlin.client.MongoClient
+import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 
 class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")) {
+    init {
+        // Stops kotlin-logging from printing a line of its own that isn't in the logs' format. The
+        // repositories below create the web app's first loggers. The bot creates one earlier, so it
+        // also sets this itself.
+        KotlinLoggingConfiguration.logStartupMessage = false
+    }
+
     private val mongoClient = MongoClient.create(connectionString)
     val timerRepository: TimerRepository = MongoTimerRepository(mongoClient)
     val userRepository: DiscordUserRepository = MongoDiscordUserRepository(mongoClient)

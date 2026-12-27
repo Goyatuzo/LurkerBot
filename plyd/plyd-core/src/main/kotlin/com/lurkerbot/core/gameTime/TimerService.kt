@@ -7,9 +7,9 @@ import com.github.michaelbull.result.andThen
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlaying
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.core.error.*
+import io.github.oshai.kotlinlogging.KotlinLogging
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
-import mu.KotlinLogging
 
 class TimerService(
     private val timerRepository: TimerRepository,

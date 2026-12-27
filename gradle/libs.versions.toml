@@ -1,36 +1,27 @@
 [versions]
-discord4JVersion = "3.2.5"
 jdk = "25"
 spotlessVersion = "8.12.0"
 kotlinVersion = "2.5.0"
-jnitVersion = "5.7.1"
-logbackVersion = "1.5.38"
-kotlinCoroutinesVersion = "1.6.4"
-googleTruthVersion = "1.1.3"
+logbackVersion = "1.6.10"
+googleTruthVersion = "1.4.5"
 mockKVersion = "1.14.13"
 resultVersion = "2.3.1"
 ktorVersion = "3.6.3"
 testcontainersVersion = "2.0.5"
 
 [libraries]
-discord4J = { module = "com.discord4j:discord4j-core", version.ref = "discord4JVersion" }
-junitBom = { module = "org.junit.jupiter:junit-jupiter", version.ref = "jnitVersion" }
-junit = { module = "org.junit.jupiter:junit-jupiter" }
-kotlin-test = { module = "org.junit.jupiter:junit-jupiter", version.ref = "kotlinVersion" }
-kotlin-coRoutines-Core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinCoroutinesVersion" }
 logback = { module = "ch.qos.logback:logback-classic", version.ref = "logbackVersion" }
 googleTruth = { module = "com.google.truth:truth", version.ref = "googleTruthVersion" }
+guava = { module = "com.google.guava:guava", version = "33.8.0-jre" }
 mockK = { module = "io.mockk:mockk", version.ref = "mockKVersion" }
 michaelBullResult = { module = "com.michael-bull.kotlin-result:kotlin-result", version.ref = "resultVersion" }
 mongodb-driver = { module = "org.mongodb:mongodb-driver-kotlin-sync", version = "5.17.0" }
 kotlinx-dateTime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version = "0.4.0" }
-kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.5.1" }
-kotlinLogging = { module = "io.github.microutils:kotlin-logging", version = "3.0.5" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version = "2.0.20" }
+kotlinLogging = { module = "io.github.oshai:kotlin-logging", version = "8.0.7" }
 ktor-server-jvm-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktorVersion" }
-ktor-server-jvm-hostCommon = { module = "io.ktor:ktor-server-host-common-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-statusPages = { module = "io.ktor:ktor-server-status-pages-jvm", version.ref = "ktorVersion" }
-ktor-server-jvm-auth = { module = "io.ktor:ktor-server-auth-jvm", version.ref = "ktorVersion" }
-ktor-server-jvm-sessions = { module = "io.ktor:ktor-server-sessions-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-pebble = { module = "io.ktor:ktor-server-pebble-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-contentNegotiation = { module = "io.ktor:ktor-server-content-negotiation-jvm", version.ref = "ktorVersion" }
 ktor-server-jvm-netty = { module = "io.ktor:ktor-server-netty-jvm", version.ref = "ktorVersion" }
@@ -38,7 +29,9 @@ ktor-serialization-jvm-kotlinx-json = { module = "io.ktor:ktor-serialization-kot
 ktor-server-jvm-testHost = { module = "io.ktor:ktor-server-test-host-jvm", version.ref = "ktorVersion" }
 testcontainers-mongodb = { module = "org.testcontainers:testcontainers-mongodb", version.ref = "testcontainersVersion" }
 
-#[bundles]
+[bundles]
+# Truth 1.4.5 asks for Guava 33.4.3, which has a known vulnerability (GHSA-xxph-c9ww-hj94).
+googleTruth = ["googleTruth", "guava"]
 
 [plugins]
 kotlin = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlinVersion" }
