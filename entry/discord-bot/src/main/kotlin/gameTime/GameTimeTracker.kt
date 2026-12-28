@@ -5,6 +5,7 @@ import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.discordUser.UserTracker
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.user.PresenceUpdateEvent
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.collectIndexed
 
 /** Passes what Discord reports about tracked users on to [TimerService], in the domain's terms. */
@@ -35,11 +36,12 @@ class GameTimeTracker(
         }
     }
 
-    suspend fun processEvent(event: PresenceUpdateEvent) {
+    fun processEvent(event: PresenceUpdateEvent, arrivedAt: LocalDateTime = LocalDateTime.now()) {
         val userId = event.user.id.toString()
 
-        // In this order, because Kord may have to ask Discord for a user it doesn't know
-        if (!userTracker.userIsBeingTracked(userId) || event.getUser().isBot) {
+        // Leaves out bots too, because they can't run the command to opt in. Don't look up the user
+        // to check: that can take a request to Discord, which holds up everyone else's updates.
+        if (!userTracker.userIsBeingTracked(userId)) {
             return
         }
 
@@ -48,6 +50,7 @@ class GameTimeTracker(
             guildId = event.guildId.value.toString(),
             previous = event.old?.activities?.firstGame(),
             current = event.presence.activities.firstGame(),
+            at = arrivedAt,
         )
     }
 }

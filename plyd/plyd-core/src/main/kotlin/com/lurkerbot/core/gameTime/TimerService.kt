@@ -30,14 +30,15 @@ class TimerService(
         guildId: String,
         previous: GameActivity?,
         current: GameActivity?,
+        at: LocalDateTime = LocalDateTime.now(),
     ) {
         if (current == null || current != previous) {
-            endLogging(userId, guildId)
+            endLogging(userId, guildId, at)
         }
 
         if (current != null) {
             // Also when nothing changed, because a user who opted in while playing has no session
-            beginLogging(userId, guildId, TimeRecord.begin(userId, current))
+            beginLogging(userId, guildId, TimeRecord.begin(userId, current, at))
         }
     }
 

@@ -7,16 +7,15 @@ import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.discordUser.UserTracker
 import com.lurkerbot.gameTime.GameTimeTracker
 import com.lurkerbot.mockActivity
-import com.lurkerbot.testUser
 import dev.kord.common.entity.ActivityType
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.entity.Activity
 import dev.kord.core.entity.Guild
 import dev.kord.core.entity.Member
-import dev.kord.core.entity.User
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.user.PresenceUpdateEvent
 import io.mockk.*
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
@@ -28,10 +27,6 @@ class GameTimeTrackerTest {
 
     private val gameTimerTracker = GameTimeTracker(gameTimer, userTracker)
 
-    private fun setupMockUser(mockedUser: User, isBot: Boolean) {
-        every { mockedUser.isBot } returns isBot
-    }
-
     private val userAId = (1234).toULong()
     private val guildAId = (4321).toULong()
     private val guildBId = (7890).toULong()
@@ -42,25 +37,6 @@ class GameTimeTrackerTest {
     @Before
     fun setup() {
         every { userTracker.userIsBeingTracked(any()) } returns true
-    }
-
-    @Test
-    fun `A bot doesn't call anything`() = runBlocking {
-        val botUser = mockkClass(User::class)
-        val botUserEvent = mockkClass(PresenceUpdateEvent::class)
-
-        setupMockUser(botUser, true)
-        every { botUserEvent.user.id } returns Snowflake(userAId)
-        coEvery { botUserEvent.getUser() } returns botUser
-
-        gameTimerTracker.processEvent(botUserEvent)
-
-        verify {
-            gameTimer wasNot called
-            userTracker.userIsBeingTracked("1234")
-        }
-
-        confirmVerified(gameTimer, userTracker)
     }
 
     private val userId = userAId.toString()
@@ -78,7 +54,6 @@ class GameTimeTrackerTest {
     ): PresenceUpdateEvent {
         val event = mockk<PresenceUpdateEvent>()
         every { event.user.id } returns Snowflake(userId)
-        coEvery { event.getUser() } returns testUser(userId)
         every { event.guildId } returns Snowflake(guildId)
         every { event.presence.activities } returns current
         if (old == null) {
@@ -119,7 +94,7 @@ class GameTimeTrackerTest {
 
     private fun acceptAllLogging() {
         every { gameTimer.beginLogging(any(), any(), any()) } returns Ok(Unit)
-        every { gameTimer.changeActivity(any(), any(), any(), any()) } returns Unit
+        every { gameTimer.changeActivity(any(), any(), any(), any(), any()) } returns Unit
     }
 
     @Test
@@ -131,19 +106,19 @@ class GameTimeTrackerTest {
         gameTimerTracker.processEvent(event)
 
         verify { gameTimer wasNot called }
-        // It can take a request to Discord, which would hold up everyone else's updates.
-        coVerify(exactly = 0) { event.getUser() }
     }
 
     @Test
     fun `The games before and after an update are passed on`() = runBlocking {
         acceptAllLogging()
+        val arrivedAt = LocalDateTime.of(2022, 1, 1, 12, 0)
 
         gameTimerTracker.processEvent(
             presenceEvent(
                 old = listOf(spotify, leagueOfLegendsActivity),
                 current = listOf(spotify, dota, leagueOfLegendsActivity),
             ),
+            arrivedAt,
         )
 
         verify(exactly = 1) {
@@ -152,6 +127,7 @@ class GameTimeTrackerTest {
                 guildA,
                 previous = GameActivity("League of Legends", "SR", "In Game", "lv18", "Caitlyn"),
                 current = GameActivity("Dota 2"),
+                at = arrivedAt,
             )
         }
         confirmVerified(gameTimer)
@@ -164,7 +140,7 @@ class GameTimeTrackerTest {
         gameTimerTracker.processEvent(presenceEvent(old = null, current = listOf(dota)))
 
         verify(exactly = 1) {
-            gameTimer.changeActivity(userId, guildA, null, GameActivity("Dota 2"))
+            gameTimer.changeActivity(userId, guildA, null, GameActivity("Dota 2"), any())
         }
     }
 
@@ -177,7 +153,7 @@ class GameTimeTrackerTest {
         )
 
         verify(exactly = 1) {
-            gameTimer.changeActivity(userId, guildA, GameActivity("Dota 2"), null)
+            gameTimer.changeActivity(userId, guildA, GameActivity("Dota 2"), null, any())
         }
     }
 
@@ -190,8 +166,8 @@ class GameTimeTrackerTest {
 
         // TimerService relies on the guild id to reject the second guild's calls.
         verifySequence {
-            gameTimer.changeActivity(userId, guildA, any(), any())
-            gameTimer.changeActivity(userId, guildB, any(), any())
+            gameTimer.changeActivity(userId, guildA, any(), any(), any())
+            gameTimer.changeActivity(userId, guildB, any(), any(), any())
         }
     }
 

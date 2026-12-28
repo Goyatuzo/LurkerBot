@@ -55,13 +55,13 @@ suspend fun runBot(
         .initialize()
 
     // Sessions come out wrong if two of these overlap or change places.
-    client.events.handleInOrder(client) { event ->
+    client.events.handleInOrder(client) { event, arrivedAt ->
         when (event) {
             is ReadyEvent -> {
                 userTracker.initialize()
                 gameTimeTracker.initialize(event)
             }
-            is PresenceUpdateEvent -> gameTimeTracker.processEvent(event)
+            is PresenceUpdateEvent -> gameTimeTracker.processEvent(event, arrivedAt)
         }
     }
 

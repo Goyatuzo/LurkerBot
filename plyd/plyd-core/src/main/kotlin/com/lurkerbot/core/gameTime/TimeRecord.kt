@@ -14,13 +14,15 @@ data class TimeRecord(
     val smallAssetText: String?,
 ) {
     companion object {
-        /** A session of [activity] that begins now. */
-        fun begin(userId: String, activity: GameActivity): TimeRecord {
-            val now = LocalDateTime.now()
-
-            return TimeRecord(
-                sessionBegin = now,
-                sessionEnd = now,
+        /** A session of [activity] that has just begun. */
+        fun begin(
+            userId: String,
+            activity: GameActivity,
+            at: LocalDateTime = LocalDateTime.now(),
+        ): TimeRecord =
+            TimeRecord(
+                sessionBegin = at,
+                sessionEnd = at,
                 gameName = activity.gameName,
                 userId = userId,
                 gameDetail = activity.gameDetail,
@@ -28,7 +30,6 @@ data class TimeRecord(
                 largeAssetText = activity.largeAssetText,
                 smallAssetText = activity.smallAssetText,
             )
-        }
 
         fun from(currentlyPlaying: CurrentlyPlaying) =
             TimeRecord(

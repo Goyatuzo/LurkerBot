@@ -19,7 +19,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -92,7 +91,6 @@ class SessionEndToEndTest : MongoIntegrationTest() {
             guilds.forEach { guild ->
                 val event = mockk<PresenceUpdateEvent>()
                 every { event.user.id } returns Snowflake("1234")
-                coEvery { event.getUser() } returns user
                 every { event.guildId } returns Snowflake(guild)
                 every { event.old?.activities } returns listOfNotNull(old)
                 every { event.presence.activities } returns listOfNotNull(new)

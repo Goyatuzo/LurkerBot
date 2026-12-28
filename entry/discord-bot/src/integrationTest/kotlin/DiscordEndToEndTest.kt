@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -231,12 +232,39 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
         )
     }
 
+    @Test
+    fun `A game that begins while the bot starts is recorded from when it began`() {
+        dependencies.userRepository.saveUserInDiscord(UserInDiscord("0", USER, "lurker"))
+
+        withBot {
+            loadServers {
+                now = start.plusHours(1)
+                listOf(SERVER_A, SERVER_B).forEach {
+                    discord.sendEvent(
+                        "PRESENCE_UPDATE",
+                        presence(USER, it, game("Dota 2", "Drafting")),
+                    )
+                }
+                // Plenty of time to handle it, but it has to wait for its turn
+                delay(300)
+                assertThat(rawCollection("currently_playing").countDocuments()).isEqualTo(0)
+                now = start.plusHours(2)
+            }
+            now = start.plusHours(3)
+            reportPresence()
+
+            assertRecorded(record("Drafting", start.plusHours(1), start.plusHours(3)))
+        }
+    }
+
     /**
      * Makes up what users and the bot do, and compares what is recorded with [ExpectedRecords].
      * Each run tries something new. To repeat one that failed, use the seed in its message.
+     *
+     * The clock only moves between steps, and a command never overlaps a presence update.
      */
     @Test
-    fun `Whatever happens, exactly the time played while opted in is recorded`() {
+    fun `Made-up histories are recorded the way they were played`() {
         repeat(8) { assertHistoryIsRecorded(seed = Random.nextInt()) }
     }
 
@@ -385,16 +413,21 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
         /** Kord's event listeners. Everything else it runs is the handling of one event. */
         private val listeners = kord.coroutineContext.job.children.toSet()
 
-        /** Loads both servers. In both, [USER] and someone who hasn't opted in play [game]. */
+        /**
+         * Loads both servers. In both, [USER] and someone who hasn't opted in play [game]. The bot
+         * is still going through its servers during [whileBotStarts].
+         */
         suspend fun loadServers(
             channel: String = channel(TEXT),
             game: String? = null,
+            whileBotStarts: suspend () -> Unit = {},
         ) {
             val playing = if (game == null) emptyMap() else mapOf(USER to game, STRANGER to game)
             discord.startSession(
                 listOf(SERVER_A, SERVER_B).associateWith { serverContents(it, channel, playing) },
             ) {
                 awaitKord()
+                whileBotStarts()
             }
             settle()
         }
@@ -442,13 +475,22 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
 
         /** Waits until the bot has handled every presence sent so far. */
         suspend fun settle() {
-            // The bot handles presences in order, and looks up tracked users that Kord doesn't
-            // know. That shows that it has got to this one.
-            val unknownUser = UserInDiscord("0", newId(), "unknown")
-            dependencies.userRepository.saveUserInDiscord(unknownUser)
-            discord.sendEvent("PRESENCE_UPDATE", presence(unknownUser.userId, SERVER_A))
-            discord.awaitRequest("/users/${unknownUser.userId}")
-            dependencies.userRepository.removeUserInDiscord(unknownUser)
+            // The bot handles presences in order, so it's done once it has recorded this one.
+            val last = UserInDiscord("0", newId(), "last")
+            dependencies.userRepository.saveUserInDiscord(last)
+            discord.sendEvent(
+                "PRESENCE_UPDATE",
+                presence(last.userId, SERVER_A, game("Dota 2", "Playing")),
+            )
+            waitFor("the bot to handle all presences") {
+                while (
+                    dependencies.currentlyPlayingRepository.getByDiscordUserId(last.userId) == null
+                ) {
+                    delay(2)
+                }
+            }
+            dependencies.currentlyPlayingRepository.removeByDiscordUserId(last.userId)
+            dependencies.userRepository.removeUserInDiscord(last)
             waitFor("the bot's event handlers") {
                 (kord.coroutineContext.job.children.toSet() - listeners).joinAll()
             }
