@@ -60,13 +60,6 @@ tasks.register<JavaExec>("run") {
     classpath = sourceSets.main.get().runtimeClasspath
 }
 
-tasks.register<JavaExec>("migrate") {
-    description = "Brings the database up to date, without starting the bot."
-    group = "application"
-    mainClass = "com.lurkerbot.MigrateKt"
-    classpath = sourceSets.main.get().runtimeClasspath
-}
-
 tasks.register<Jar>("fatJar") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     archiveBaseName = "lurkerbot-bot-fat"

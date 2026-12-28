@@ -103,22 +103,6 @@ jobs:
             [ "$revision" = "$commit" ]
           done
 
-      # With the command from README.md, on the image that was just built. Run twice, because it has
-      # to be safe to repeat.
-      - name: Database Migrates
-        run: |
-          docker tag lurkerbot-bot ghcr.io/goyatuzo/lurkerbot-bot:ci-test
-          export LURKERBOT_TAG=ci-test LURKER_BOT_TOKEN=fake
-          export LURKER_BOT_DB=mongodb://user:password@host.docker.internal:27017
-          for attempt in 1 2; do
-            docker compose -p migrate-test -f production/bot/docker-compose.yml \
-              run --rm -T migrate 2>&1 | tee "migrate-$attempt.log"
-          done
-          indexes=$(docker compose exec -T mongodb mongosh --quiet -u user -p password \
-            --eval 'db.getSiblingDB("lurker-bot").game_time.getIndexes().length')
-          echo "indexes: $indexes"
-          [ "$indexes" = 4 ]
-
       - name: Web App Answers
         run: |
           docker compose up -d web

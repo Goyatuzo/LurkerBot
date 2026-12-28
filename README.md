@@ -51,8 +51,7 @@ Every merge to `main` that passes the tests publishes an image of each app, so t
 
 3. Fill in `.env`. It holds passwords, so never commit or share it. If the database runs on the same server, see [below](#a-database-on-the-same-server).
 4. For the bot, **stop it wherever it runs now.** Two bots with the same token spoil each other's records: sessions get lost or recorded twice. Its application also needs the Presence intent, on the Bot page of the [Discord developer portal](https://discord.com/developers/applications).
-5. For the bot, set up the database's indexes with `docker compose run --rm migrate`.
-6. Start the app, and check its logs:
+5. Start the app, and check its logs:
 
    ```sh
    docker compose up -d
@@ -88,21 +87,9 @@ docker compose pull && docker compose up -d
 
 The old container stops before the new one starts. When the bot restarts, games being played at that moment lose the time before it. `docker image prune --all` deletes the images no container uses.
 
-### Migrating the database
-
-Some versions of the bot come with a change to the database, such as new indexes. Apply it in the bot's directory, after downloading the new image and before starting it:
-
-```sh
-docker compose pull && docker compose run --rm migrate && docker compose up -d
-```
-
-The old bot keeps recording while the migration runs. It's safe to run when there is nothing to change, so you can use this for every update. If it fails, the old bot is left running, and the log says why. The web app has no migrations of its own.
-
-If Compose says `no such service: migrate`, download `docker-compose.yml` again as in the [first setup](#first-setup).
-
 ### Rolling back
 
-Set `LURKERBOT_TAG` in the app's `.env` to the version you want, then run `docker compose pull && docker compose up -d`. Migrations aren't undone. It can be:
+Set `LURKERBOT_TAG` in the app's `.env` to the version you want, then run the update command above. It can be:
 
 - the full SHA of any [commit on `main`](https://github.com/Goyatuzo/LurkerBot/commits/main) that was published
 - a release such as `1.2.3`. To make one, tag the newest commit on `main`: `git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3`

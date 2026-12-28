@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -63,6 +64,14 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
         val privileged = (1 shl 1) or (1 shl 8) or (1 shl 15) // Members, presences, messages
 
         assertThat(intents and privileged).isEqualTo(1 shl 8)
+    }
+
+    @Test
+    fun `The bot creates the indexes of game_time`() = withBot {
+        waitFor("the indexes") {
+            // The three in GameTimeIndexes.kt and the one on _id
+            while (rawCollection("game_time").listIndexes().count() < 4) delay(20)
+        }
     }
 
     @Test

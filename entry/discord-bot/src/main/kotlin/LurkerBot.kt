@@ -16,6 +16,7 @@ import dev.kord.gateway.PrivilegedIntent
 import io.github.oshai.kotlinlogging.KotlinLogging
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 import java.time.ZoneId
+import kotlin.concurrent.thread
 import kotlin.system.exitProcess
 
 private val logger = run {
@@ -49,6 +50,9 @@ suspend fun runBot(
     val gameTimer = TimerService(dependencies.timerRepository, dependencies.currentlyPlayingService)
     val userTracker = UserTracker(dependencies.userRepository)
     val gameTimeTracker = GameTimeTracker(gameTimer, userTracker)
+
+    // In the background, because sessions aren't recorded until the bot has logged in.
+    thread(name = "create-indexes", isDaemon = true) { dependencies.createMissingIndexes() }
 
     dependencies.currentlyPlayingService.clearAll()
 

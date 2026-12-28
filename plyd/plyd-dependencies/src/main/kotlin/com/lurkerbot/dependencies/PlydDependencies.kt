@@ -44,8 +44,8 @@ class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")
         )
 
     /**
-     * Changes a database made by an older version into what this version expects. Has to be safe to
-     * run again, and while the version before is still running.
+     * Creates the indexes that the database doesn't have yet. Returns when they are built, which
+     * can take a while the first time.
      */
-    fun migrateDatabase() = createGameTimeIndexes(mongoClient)
+    fun createMissingIndexes() = createGameTimeIndexes(mongoClient)
 }
