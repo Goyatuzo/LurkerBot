@@ -17,6 +17,27 @@ class TimerService(
 ) {
     private val logger = KotlinLogging.logger {}
 
+    /**
+     * Ends the user's session if they stopped playing or their activity changed, and begins one if
+     * they are playing. Either can be refused, for example because another guild opened the
+     * session. That is expected, so it isn't reported.
+     */
+    fun changeActivity(
+        userId: String,
+        guildId: String,
+        previous: GameActivity?,
+        current: GameActivity?,
+    ) {
+        if (current == null || current != previous) {
+            endLogging(userId, guildId)
+        }
+
+        if (current != null) {
+            // Also when nothing changed, because a user who opted in while playing has no session
+            beginLogging(userId, guildId, TimeRecord.begin(userId, current))
+        }
+    }
+
     fun beginLogging(
         userId: String,
         guildId: String,

@@ -102,7 +102,7 @@ class CommandsTest {
     @Test
     fun `remove-me removes the user, drops their open session and replies privately`() =
         runBlocking<Unit> {
-            userTracker.addUser(interaction.user)
+            userTracker.addUser(storedUser)
 
             RemoveMe(userTracker, currentlyPlayingService).invoke(interaction)
 

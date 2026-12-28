@@ -3,11 +3,11 @@ package com.lurkerbot.gameTime
 import com.lurkerbot.core.gameTime.TimeRecord
 import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.discordUser.UserTracker
-import dev.kord.common.entity.ActivityType
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.user.PresenceUpdateEvent
 import kotlinx.coroutines.flow.collectIndexed
 
+/** Passes what Discord reports about tracked users on to [TimerService], in the domain's terms. */
 class GameTimeTracker(
     private val timerService: TimerService,
     private val userTracker: UserTracker,
@@ -18,19 +18,16 @@ class GameTimeTracker(
 
         guilds.collectIndexed { _, guild ->
             guild.members.collectIndexed { _, member ->
-                if (userTracker.userIsBeingTracked(member.id.toString())) {
-                    val gameActivity =
-                        member.getPresenceOrNull()?.activities?.firstOrNull {
-                            it.type == ActivityType.Game
-                        }
+                val userId = member.id.toString()
 
-                    if (gameActivity != null) {
-                        val toRecord = TimeRecord.fromActivity(member.id.toString(), gameActivity)
+                if (userTracker.userIsBeingTracked(userId)) {
+                    val game = member.getPresenceOrNull()?.activities?.firstGame()
 
+                    if (game != null) {
                         timerService.beginLogging(
-                            member.id.toString(),
+                            userId,
                             guild.id.toString(),
-                            toRecord,
+                            TimeRecord.begin(userId, game),
                         )
                     }
                 }
@@ -40,28 +37,17 @@ class GameTimeTracker(
 
     suspend fun processEvent(event: PresenceUpdateEvent) {
         val user = event.getUser()
+        val userId = user.id.value.toString()
 
-        if (!userTracker.userIsBeingTracked(user.id.value.toString())) {
+        if (!userTracker.userIsBeingTracked(userId) || user.isBot) {
             return
         }
 
-        if (!user.isBot) {
-            val currentGame = event.presence.activities.firstOrNull { it.type == ActivityType.Game }
-            val oldGame = event.old?.activities?.firstOrNull { it.type == ActivityType.Game }
-
-            if (currentGame == null || !(currentGame.sameActivityAs(oldGame))) {
-                timerService.endLogging(user.id.value.toString(), event.guildId.value.toString())
-            }
-
-            if (currentGame != null) {
-                val toRecord = TimeRecord.fromActivity(user.id.value.toString(), currentGame)
-
-                timerService.beginLogging(
-                    user.id.value.toString(),
-                    event.guildId.value.toString(),
-                    toRecord,
-                )
-            }
-        }
+        timerService.changeActivity(
+            userId = userId,
+            guildId = event.guildId.value.toString(),
+            previous = event.old?.activities?.firstGame(),
+            current = event.presence.activities.firstGame(),
+        )
     }
 }
