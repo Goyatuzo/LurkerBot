@@ -30,7 +30,7 @@ fun Application.configureWebApp(dependencies: PlydDependencies) {
     configureTemplating()
     configureSerialization()
 
-    configurePagesResource(dependencies.pageService)
-    configureUserResource(dependencies.gameTimerService)
+    configurePagesResource(dependencies.pageService, dependencies.userService)
+    configureUserResource(dependencies.gameTimerService, dependencies.userService)
     configureSiteStatisticsResource(dependencies.timeSummaryService)
 }

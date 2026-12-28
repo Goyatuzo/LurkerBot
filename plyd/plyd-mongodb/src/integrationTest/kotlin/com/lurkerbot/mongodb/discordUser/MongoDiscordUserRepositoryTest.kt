@@ -45,6 +45,29 @@ class MongoDiscordUserRepositoryTest : MongoIntegrationTest() {
     }
 
     @Test
+    fun `Users are found by the start of their username in any case`() {
+        val upperCase = UserInDiscord(discriminator = "0", userId = "9", username = "LURKING")
+        val nonAscii = UserInDiscord(discriminator = "0007", userId = "10", username = "Élan")
+        listOf(user, otherUser, upperCase, nonAscii).forEach(repository::saveUserInDiscord)
+
+        assertThat(repository.getUsersByUsernamePrefix("Lurk")).containsExactly(user, upperCase)
+        assertThat(repository.getUsersByUsernamePrefix("éL")).containsExactly(nonAscii)
+        assertThat(repository.getUsersByUsernamePrefix("urk")).isEmpty()
+    }
+
+    @Test
+    fun `Special characters in a username prefix only match themselves`() {
+        val dotted = UserInDiscord(discriminator = "0", userId = "9", username = "l.rker")
+        val quoted = UserInDiscord(discriminator = "0", userId = "10", username = "\\E.*")
+        listOf(user, dotted, quoted).forEach(repository::saveUserInDiscord)
+
+        assertThat(repository.getUsersByUsernamePrefix("l.r")).containsExactly(dotted)
+        assertThat(repository.getUsersByUsernamePrefix(".*")).isEmpty()
+        assertThat(repository.getUsersByUsernamePrefix("\\E.")).containsExactly(quoted)
+        assertThat(repository.getUsersByUsernamePrefix("(")).isEmpty()
+    }
+
+    @Test
     fun `Removing a user goes by id and leaves other users alone`() {
         repository.saveUserInDiscord(user)
         repository.saveUserInDiscord(otherUser)

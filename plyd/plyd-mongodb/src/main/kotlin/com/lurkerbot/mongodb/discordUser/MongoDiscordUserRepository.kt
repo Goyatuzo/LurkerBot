@@ -5,11 +5,13 @@ import com.lurkerbot.core.discordUser.UserInDiscord
 import com.lurkerbot.mongodb.DATABASE
 import com.lurkerbot.mongodb.text
 import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.Filters.regex
 import com.mongodb.client.model.Updates.combine
 import com.mongodb.client.model.Updates.set
 import com.mongodb.kotlin.client.MongoClient
 import com.mongodb.kotlin.client.MongoCollection
 import io.github.oshai.kotlinlogging.KotlinLogging
+import java.util.regex.Pattern
 import org.bson.Document
 
 class MongoDiscordUserRepository(private val mongoClient: MongoClient) : DiscordUserRepository {
@@ -23,6 +25,11 @@ class MongoDiscordUserRepository(private val mongoClient: MongoClient) : Discord
 
     override fun getUserInDiscord(userId: String): UserInDiscord? =
         getUserCollection().find(eq("userId", userId)).firstOrNull()?.toUserInDiscord()
+
+    override fun getUsersByUsernamePrefix(prefix: String): List<UserInDiscord> =
+        getUserCollection().find(regex("username", "^" + Pattern.quote(prefix), "i")).toList().map {
+            it.toUserInDiscord()
+        }
 
     override fun saveUserInDiscord(user: UserInDiscord) {
         val collection = getUserCollection()

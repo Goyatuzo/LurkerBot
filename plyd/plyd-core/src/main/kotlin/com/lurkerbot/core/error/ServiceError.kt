@@ -4,6 +4,8 @@ import com.lurkerbot.core.gameTime.TimeRecord
 
 object UserNotFound : DomainError()
 
+object SeveralUsersFound : DomainError()
+
 data class NeverStartedPlaying(val userId: String) : DomainError()
 
 data class LoggingInDifferentServer(val userId: String, val guildId: String) : DomainError()

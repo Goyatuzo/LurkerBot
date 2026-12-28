@@ -1,6 +1,8 @@
 package com.lurkerbot.web.routes
 
 import com.github.michaelbull.result.mapBoth
+import com.lurkerbot.core.discordUser.UserService
+import com.lurkerbot.core.error.SeveralUsersFound
 import com.lurkerbot.core.page.PageService
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -9,9 +11,33 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.time.LocalDateTime
 
-fun Application.configurePagesResource(pageService: PageService) {
+fun Application.configurePagesResource(pageService: PageService, userService: UserService) {
     routing {
         get("/") { call.respond(PebbleContent("pages/index.html", emptyMap())) }
+        get("/search") {
+            val username = call.request.queryParameters["username"].orEmpty()
+
+            userService
+                .getUserByName(username)
+                .mapBoth(
+                    { call.respondRedirect("/user/${it.userId}") },
+                    { error ->
+                        val message =
+                            if (error == SeveralUsersFound) {
+                                "Several users have this name. Add # and the number after it."
+                            } else {
+                                "No tracked user has this name."
+                            }
+                        call.respond(
+                            HttpStatusCode.NotFound,
+                            PebbleContent(
+                                "pages/index.html",
+                                mapOf("username" to username, "message" to message),
+                            ),
+                        )
+                    },
+                )
+        }
         get("/user/{discordUserId}") {
             val userId = call.parameters["discordUserId"]
             val from = call.parameters["from"]

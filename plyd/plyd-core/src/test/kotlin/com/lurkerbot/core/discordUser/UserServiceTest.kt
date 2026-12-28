@@ -26,4 +26,24 @@ class UserServiceTest {
 
         assertThat(service.getUserByDiscordId("1234")).isEqualTo(Err(UserNotFound))
     }
+
+    @Test
+    fun `Users are looked up by username only and can be found by their full name`() {
+        val user = UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
+        every { repository.getUsersByUsernamePrefix("lurker") } returns listOf(user)
+
+        assertThat(service.suggestUsers("lurker#0")).containsExactly(user)
+        assertThat(service.getUserByName("lurker#0042")).isEqualTo(Ok(user))
+    }
+
+    @Test
+    fun `Too little text doesn't look anyone up`() {
+        // The repository mock would throw
+        listOf("", " ", "l", "l#0042", "#0042").forEach {
+            assertThat(service.suggestUsers(it)).isEmpty()
+        }
+        listOf("", " ", "#0042").forEach {
+            assertThat(service.getUserByName(it)).isEqualTo(Err(UserNotFound))
+        }
+    }
 }
