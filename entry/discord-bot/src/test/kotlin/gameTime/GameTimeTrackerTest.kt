@@ -2,6 +2,7 @@ package gameTime
 
 import com.github.michaelbull.result.Ok
 import com.lurkerbot.core.gameTime.GameActivity
+import com.lurkerbot.core.gameTime.TimeRecord
 import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.discordUser.UserTracker
 import com.lurkerbot.gameTime.GameTimeTracker
@@ -198,7 +199,7 @@ class GameTimeTrackerTest {
             readyEvent(
                 mockGuild(
                     guildA,
-                    mockMember("1", listOf(spotify, dota, leagueOfLegendsActivity)),
+                    mockMember("1", listOf(spotify, leagueOfLegendsActivity, dota)),
                     mockMember("2", listOf(spotify)),
                     mockMember("3", activities = null),
                     mockMember("4", listOf(dota)),
@@ -210,7 +211,20 @@ class GameTimeTrackerTest {
             gameTimer.beginLogging(
                 "1",
                 guildA,
-                match { it.userId == "1" && it.gameName == "Dota 2" },
+                match {
+                    val expected =
+                        TimeRecord(
+                            sessionBegin = it.sessionBegin,
+                            sessionEnd = it.sessionEnd,
+                            gameName = "League of Legends",
+                            userId = "1",
+                            gameDetail = "SR",
+                            gameState = "In Game",
+                            largeAssetText = "lv18",
+                            smallAssetText = "Caitlyn",
+                        )
+                    it == expected
+                },
             )
         }
         confirmVerified(gameTimer)
