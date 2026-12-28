@@ -50,6 +50,7 @@ suspend fun runBot(
     val userTracker = UserTracker(dependencies.userRepository)
     val gameTimeTracker = GameTimeTracker(gameTimer, userTracker)
 
+    dependencies.prepareDatabase()
     dependencies.currentlyPlayingService.clearAll()
 
     RegisterCommands(client, userTracker, dependencies.currentlyPlayingService, environment)

@@ -52,6 +52,20 @@ class MongoTimerRepositoryTest : MongoIntegrationTest() {
     }
 
     @Test
+    fun `Totals per game have the date the first session ended, with or without indexes`() {
+        listOf(2L, 1L, 3L).forEach {
+            repository.saveTimeRecord(timeRecord(noon, noon.plusHours(it)))
+        }
+        val first = noon.plusHours(1).toKotlinLocalDateTime()
+
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.date })
+            .containsExactly(first)
+        createGameTimeIndexes(mongoClient)
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.date })
+            .containsExactly(first)
+    }
+
+    @Test
     fun `Totals per game include sessions that end at or after the start date`() {
         val from = noon
         repository.saveTimeRecord(timeRecord(from.minusHours(2), from.minusNanos(1_000_000)))

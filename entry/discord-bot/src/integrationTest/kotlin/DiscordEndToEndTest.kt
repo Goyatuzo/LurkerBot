@@ -66,6 +66,12 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
     }
 
     @Test
+    fun `The bot creates the indexes of game_time`() = withBot {
+        assertThat(rawCollection("game_time").listIndexes().map { it.getString("name") }.toList())
+            .containsAtLeast("userId_1_sessionEnd_-1", "sessionEnd_1", "gameName_1_sessionEnd_1")
+    }
+
+    @Test
     fun `Commands replace the old ones and are registered in each server`() = withBot {
         assertThat(discord.commandNames(GLOBAL)).isEmpty()
         assertThat(discord.commandNames(SERVER_A)).containsExactly("add-me", "remove-me")

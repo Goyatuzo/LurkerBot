@@ -11,6 +11,7 @@ import com.lurkerbot.core.page.PageService
 import com.lurkerbot.mongodb.currentlyPlaying.MongoCurrentlyPlayingRepository
 import com.lurkerbot.mongodb.discordUser.MongoDiscordUserRepository
 import com.lurkerbot.mongodb.gameTime.MongoTimerRepository
+import com.lurkerbot.mongodb.gameTime.createGameTimeIndexes
 import com.mongodb.kotlin.client.MongoClient
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
 
@@ -41,4 +42,10 @@ class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")
             timeSummaryService = timeSummaryService,
             currentlyPlayingService = currentlyPlayingService,
         )
+
+    /**
+     * Sets up what the database needs for its queries to be fast. Only the bot calls this, because
+     * it is the only app that writes to the database.
+     */
+    fun prepareDatabase() = createGameTimeIndexes(mongoClient)
 }

@@ -8,7 +8,7 @@ import com.lurkerbot.mongodb.DATABASE
 import com.lurkerbot.mongodb.text
 import com.lurkerbot.mongodb.textOrNull
 import com.lurkerbot.mongodb.time
-import com.mongodb.client.model.Accumulators.first
+import com.mongodb.client.model.Accumulators.min
 import com.mongodb.client.model.Accumulators.sum
 import com.mongodb.client.model.Aggregates.group
 import com.mongodb.client.model.Aggregates.limit
@@ -48,7 +48,7 @@ class MongoTimerRepository(private val mongoClient: MongoClient) : TimerReposito
             .aggregate<Document>(
                 listOf(
                     match(and(eq("userId", userId), gte("sessionEnd", from))),
-                    group("\$gameName", sum("time", hoursPlayed), first("date", "\$sessionEnd")),
+                    group("\$gameName", sum("time", hoursPlayed), min("date", "\$sessionEnd")),
                     sort(descending("time")),
                     project(fields(computed("gameName", "\$_id"), include("date", "time"))),
                 ),
