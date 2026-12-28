@@ -1,9 +1,16 @@
 package com.lurkerbot.mongodb.gameTime
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.lurkerbot.core.response.GameTimeDetailedSum
 import com.lurkerbot.core.response.GameTimeSum
 import com.lurkerbot.mongodb.MongoIntegrationTest
+import com.mongodb.ConnectionString
+import com.mongodb.MongoClientSettings
+import com.mongodb.client.model.Filters.and
+import com.mongodb.client.model.Filters.eq
+import com.mongodb.client.model.Filters.exists
+import com.mongodb.kotlin.client.MongoClient
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
@@ -12,12 +19,42 @@ import kotlin.random.Random
 import kotlinx.datetime.toKotlinLocalDateTime
 import org.bson.BsonUndefined
 import org.bson.Document
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
+/** After each test, this also checks that every query the repository made used an index. */
 class MongoTimerRepositoryTest : MongoIntegrationTest() {
-    private val repository = MongoTimerRepository(mongoClient)
+    private val repository = MongoTimerRepository(repositoryClient(connectionString))
 
     private val noon = LocalDateTime.of(2022, 1, 1, 12, 0)
+
+    @Before
+    fun recordQueries() {
+        createGameTimeIndexes(mongoClient)
+        setProfilingLevel(2)
+    }
+
+    @After
+    fun checkThatQueriesUsedAnIndex() {
+        setProfilingLevel(0)
+        val queries =
+            rawCollection("system.profile")
+                .find(and(eq("appName", REPOSITORY), exists("planSummary")))
+                .toList()
+
+        assertThat(queries).isNotEmpty()
+        queries.forEach {
+            assertWithMessage("How MongoDB ran ${it["command"]}")
+                .that(it.getString("planSummary"))
+                .doesNotContain("COLLSCAN")
+        }
+    }
+
+    /** At level 2, MongoDB records everything it runs in `system.profile`. */
+    private fun setProfilingLevel(level: Int) {
+        mongoClient.getDatabase("lurker-bot").runCommand(Document("profile", level))
+    }
 
     private fun withTimeZone(id: String, block: () -> Unit) {
         val original = TimeZone.getDefault()
@@ -49,6 +86,16 @@ class MongoTimerRepositoryTest : MongoIntegrationTest() {
             )
             .inOrder()
         assertThat(totals.last().date).isEqualTo(noon.plusMinutes(30).toKotlinLocalDateTime())
+    }
+
+    @Test
+    fun `Totals per game have the date the first session ended`() {
+        listOf(2L, 1L, 3L).forEach {
+            repository.saveTimeRecord(timeRecord(noon, noon.plusHours(it)))
+        }
+
+        assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.date })
+            .containsExactly(noon.plusHours(1).toKotlinLocalDateTime())
     }
 
     @Test
@@ -149,7 +196,8 @@ class MongoTimerRepositoryTest : MongoIntegrationTest() {
         val record = timeRecord(begin, begin.plusHours(1))
 
         for (zone in listOf("UTC", "America/New_York", "Asia/Tokyo")) {
-            emptyDatabase()
+            // Keeps the indexes
+            rawCollection("game_time").deleteMany(Document())
             withTimeZone(zone) {
                 repository.saveTimeRecord(record)
 
@@ -230,5 +278,22 @@ class MongoTimerRepositoryTest : MongoIntegrationTest() {
             .containsExactly("2048")
         assertThat(repository.getSummedTimeRecordsFor("1234", noon).map { it.gameName })
             .containsExactly("2048")
+    }
+
+    private companion object {
+        const val REPOSITORY = "repository"
+
+        private var client: MongoClient? = null
+
+        /** Has a name of its own, to tell the repository's queries from the ones in these tests. */
+        fun repositoryClient(connectionString: String): MongoClient =
+            client
+                ?: MongoClient.create(
+                        MongoClientSettings.builder()
+                            .applyConnectionString(ConnectionString(connectionString))
+                            .applicationName(REPOSITORY)
+                            .build(),
+                    )
+                    .also { client = it }
     }
 }

@@ -80,6 +80,7 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 | `currently_playing` | `CurrentlyPlaying` | no |
 
 - The stored field names are strings in the `plyd-mongodb` repository files, in both the mapping functions and the queries. They match the Kotlin property names, but renaming a property doesn't rename the field. Changing a field name breaks LurkerSite and orphans existing documents, so make matching changes in both repositories.
+- The indexes of `game_time` are listed in `GameTimeIndexes.kt`, including one that only LurkerSite's queries need. To add one, add it to the list: the bot creates missing indexes in the background each time it starts. Removing one from the list doesn't drop it from existing databases. `MongoTimerRepositoryTest` fails if a query in the repository doesn't use an index.
 - Null properties are stored as nulls, not left out. Older documents may lack a nullable field, or have fields the models don't, such as `gameType`.
 - Timestamps are `LocalDateTime.now()`, and the driver stores that wall-clock value as if it were UTC, to the millisecond. LurkerSite also treats it as UTC, so the bot has to run with its time zone set to UTC for times to be correct.
 
