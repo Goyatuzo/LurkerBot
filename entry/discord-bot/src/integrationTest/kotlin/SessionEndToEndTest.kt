@@ -91,6 +91,7 @@ class SessionEndToEndTest : MongoIntegrationTest() {
         runBlocking {
             guilds.forEach { guild ->
                 val event = mockk<PresenceUpdateEvent>()
+                every { event.user.id } returns Snowflake("1234")
                 coEvery { event.getUser() } returns user
                 every { event.guildId } returns Snowflake(guild)
                 every { event.old?.activities } returns listOfNotNull(old)

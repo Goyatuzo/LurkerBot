@@ -36,10 +36,10 @@ class GameTimeTracker(
     }
 
     suspend fun processEvent(event: PresenceUpdateEvent) {
-        val user = event.getUser()
-        val userId = user.id.value.toString()
+        val userId = event.user.id.toString()
 
-        if (!userTracker.userIsBeingTracked(userId) || user.isBot) {
+        // In this order, because Kord may have to ask Discord for a user it doesn't know
+        if (!userTracker.userIsBeingTracked(userId) || event.getUser().isBot) {
             return
         }
 

@@ -28,9 +28,8 @@ class GameTimeTrackerTest {
 
     private val gameTimerTracker = GameTimeTracker(gameTimer, userTracker)
 
-    private fun setupMockUser(mockedUser: User, isBot: Boolean, userId: ULong) {
+    private fun setupMockUser(mockedUser: User, isBot: Boolean) {
         every { mockedUser.isBot } returns isBot
-        every { mockedUser.id.value } returns userId
     }
 
     private val userAId = (1234).toULong()
@@ -50,7 +49,8 @@ class GameTimeTrackerTest {
         val botUser = mockkClass(User::class)
         val botUserEvent = mockkClass(PresenceUpdateEvent::class)
 
-        setupMockUser(botUser, true, userAId)
+        setupMockUser(botUser, true)
+        every { botUserEvent.user.id } returns Snowflake(userAId)
         coEvery { botUserEvent.getUser() } returns botUser
 
         gameTimerTracker.processEvent(botUserEvent)
@@ -77,6 +77,7 @@ class GameTimeTrackerTest {
         guildId: ULong = guildAId,
     ): PresenceUpdateEvent {
         val event = mockk<PresenceUpdateEvent>()
+        every { event.user.id } returns Snowflake(userId)
         coEvery { event.getUser() } returns testUser(userId)
         every { event.guildId } returns Snowflake(guildId)
         every { event.presence.activities } returns current
@@ -125,9 +126,13 @@ class GameTimeTrackerTest {
     fun `An untracked user is ignored`() = runBlocking {
         every { userTracker.userIsBeingTracked(userId) } returns false
 
-        gameTimerTracker.processEvent(presenceEvent(old = listOf(), current = listOf(dota)))
+        val event = presenceEvent(old = listOf(), current = listOf(dota))
+
+        gameTimerTracker.processEvent(event)
 
         verify { gameTimer wasNot called }
+        // It can take a request to Discord, which would hold up everyone else's updates.
+        coVerify(exactly = 0) { event.getUser() }
     }
 
     @Test

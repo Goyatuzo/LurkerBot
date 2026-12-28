@@ -21,6 +21,9 @@ class TimerService(
      * Ends the user's session if they stopped playing or their activity changed, and begins one if
      * they are playing. Either can be refused, for example because another guild opened the
      * session. That is expected, so it isn't reported.
+     *
+     * Has to be called for one change at a time, in the order they happened. Overlapping calls can
+     * save the same session twice.
      */
     fun changeActivity(
         userId: String,
