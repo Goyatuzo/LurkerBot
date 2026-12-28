@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.gameTime.TimerService
 import com.lurkerbot.dependencies.PlydDependencies
 import com.lurkerbot.discordUser.UserTracker
+import com.lurkerbot.discordUser.toUserInDiscord
 import com.lurkerbot.gameTime.GameTimeTracker
 import com.lurkerbot.mongodb.MongoIntegrationTest
 import com.lurkerbot.web.configureWebApp
@@ -63,7 +64,7 @@ class SessionEndToEndTest : MongoIntegrationTest() {
         Locale.setDefault(Locale.US)
         mockkStatic(LocalDateTime::class)
         setTime(start)
-        userTracker.addUser(user)
+        userTracker.addUser(user.toUserInDiscord())
     }
 
     @After

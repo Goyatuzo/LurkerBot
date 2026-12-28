@@ -58,8 +58,8 @@ Services report expected failures as `Result<T, DomainError>` from `com.michael-
 
 ### How a session is recorded
 
-1. `GameTimeTracker` (discord-bot) receives a `PresenceUpdateEvent`, ignores untracked users and bots, and picks the first activity of type `Game`.
-2. If the game stopped, or its name, details, state or asset text changed (`sameActivityAs`), it calls `TimerService.endLogging`. If a game is active, it then calls `beginLogging`. One sitting therefore produces many `game_time` records, one per distinct presence state.
+1. `GameTimeTracker` (discord-bot) receives a `PresenceUpdateEvent`, ignores untracked users and bots, and picks the first activity of type `Game`. It converts what Kord reports to a `GameActivity` and passes the old and new one to `TimerService.changeActivity`. Kord's types stay in `discord-bot`; the rules below are in `plyd-core`.
+2. If the game stopped, or its name, details, state or asset text changed, `changeActivity` calls `endLogging`. If a game is active, it then calls `beginLogging`. One sitting therefore produces many `game_time` records, one per distinct presence state.
 3. `beginLogging` stores the open session in `currently_playing`. `endLogging` removes it and inserts a finished `TimeRecord` into `game_time`, dropping sessions shorter than 5 seconds.
 
 Things that depend on this flow:

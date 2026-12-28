@@ -3,7 +3,6 @@ package com.lurkerbot.discordUser
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.discordUser.DiscordUserRepository
 import com.lurkerbot.core.discordUser.UserInDiscord
-import com.lurkerbot.testUser
 import io.mockk.confirmVerified
 import io.mockk.every
 import io.mockk.mockk
@@ -14,7 +13,6 @@ class UserTrackerTest {
     private val repository = mockk<DiscordUserRepository>(relaxUnitFun = true)
     private val userTracker = UserTracker(repository)
 
-    private val user = testUser("1234", username = "lurker", discriminator = "0042")
     private val storedUser =
         UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
 
@@ -65,7 +63,7 @@ class UserTrackerTest {
         every { repository.getUserInDiscord("1234") } returns null
         userTracker.userIsBeingTracked("1234")
 
-        userTracker.addUser(user)
+        userTracker.addUser(storedUser)
 
         assertThat(userTracker.userIsBeingTracked("1234")).isTrue()
         verify(exactly = 1) {
@@ -77,9 +75,9 @@ class UserTrackerTest {
 
     @Test
     fun `Removing a tracked user deletes them and stops tracking without another lookup`() {
-        userTracker.addUser(user)
+        userTracker.addUser(storedUser)
 
-        userTracker.removeUser(user)
+        userTracker.removeUser(storedUser)
 
         assertThat(userTracker.userIsBeingTracked("1234")).isFalse()
         verify(exactly = 1) {
@@ -91,10 +89,10 @@ class UserTrackerTest {
 
     @Test
     fun `A removed user can be added again`() {
-        userTracker.addUser(user)
-        userTracker.removeUser(user)
+        userTracker.addUser(storedUser)
+        userTracker.removeUser(storedUser)
 
-        userTracker.addUser(user)
+        userTracker.addUser(storedUser)
 
         assertThat(userTracker.userIsBeingTracked("1234")).isTrue()
         verify(exactly = 0) { repository.getUserInDiscord(any()) }

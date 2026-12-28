@@ -2,7 +2,6 @@ package com.lurkerbot.discordUser
 
 import com.lurkerbot.core.discordUser.DiscordUserRepository
 import com.lurkerbot.core.discordUser.UserInDiscord
-import dev.kord.core.entity.User
 
 class UserTracker(private val discordUserRepository: DiscordUserRepository) {
     private val beingTracked: MutableMap<String, UserInDiscord> = mutableMapOf()
@@ -25,15 +24,15 @@ class UserTracker(private val discordUserRepository: DiscordUserRepository) {
         return false
     }
 
-    fun addUser(user: User) {
-        discordUserRepository.saveUserInDiscord(user.toUserInDiscord())
-        notBeingTracked.remove(user.id.toString())
-        beingTracked[user.id.toString()] = user.toUserInDiscord()
+    fun addUser(user: UserInDiscord) {
+        discordUserRepository.saveUserInDiscord(user)
+        notBeingTracked.remove(user.userId)
+        beingTracked[user.userId] = user
     }
 
-    fun removeUser(user: User) {
-        discordUserRepository.removeUserInDiscord(user.toUserInDiscord())
-        notBeingTracked.add(user.id.toString())
-        beingTracked.remove(user.id.toString())
+    fun removeUser(user: UserInDiscord) {
+        discordUserRepository.removeUserInDiscord(user)
+        notBeingTracked.add(user.userId)
+        beingTracked.remove(user.userId)
     }
 }

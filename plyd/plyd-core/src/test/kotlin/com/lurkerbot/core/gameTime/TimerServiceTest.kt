@@ -211,4 +211,113 @@ class TimerServiceTest {
 
         confirmVerified(timerRepository)
     }
+
+    private val playing = GameActivity("game", "Detail", "State", "Large", "Small")
+    private val hourAgo = LocalDateTime.now().minusHours(1)
+    private val openSession =
+        CurrentlyPlaying.from(
+            TimeRecord.begin("test", playing).copy(sessionBegin = hourAgo),
+            serverId,
+        )
+
+    private fun openGame(): GameActivity? =
+        sessions.getByDiscordUserId("test")?.let {
+            GameActivity(
+                it.gameName,
+                it.gameDetail,
+                it.gameState,
+                it.largeAssetText,
+                it.smallAssetText,
+            )
+        }
+
+    @Test
+    fun `Starting a game begins a session with everything known about it`() {
+        val before = LocalDateTime.now()
+        statefulGameTimer.changeActivity("test", serverId, previous = null, current = playing)
+
+        assertThat(openGame()).isEqualTo(playing)
+        val session = sessions.getByDiscordUserId("test")!!
+        assertThat(session.serverId).isEqualTo(serverId)
+        assertThat(session.sessionBegin).isAtLeast(before)
+        assertThat(session.sessionBegin).isAtMost(LocalDateTime.now())
+    }
+
+    @Test
+    fun `A change in any part of the activity ends the session and begins another`() {
+        every { timerRepository.saveTimeRecord(any()) } returns Unit
+        val changes =
+            listOf(
+                playing.copy(gameName = "other"),
+                playing.copy(gameDetail = null),
+                playing.copy(gameState = "other"),
+                playing.copy(largeAssetText = "other"),
+                playing.copy(smallAssetText = null),
+            )
+
+        changes.forEach { changed ->
+            sessions.save(openSession)
+
+            statefulGameTimer.changeActivity("test", serverId, playing, changed)
+
+            assertThat(openGame()).isEqualTo(changed)
+        }
+        verify(exactly = changes.size) {
+            timerRepository.saveTimeRecord(
+                match { it.sessionBegin == hourAgo && it.gameState == "State" },
+            )
+        }
+    }
+
+    @Test
+    fun `An update that doesn't change the activity leaves the session alone`() {
+        sessions.save(openSession)
+
+        statefulGameTimer.changeActivity("test", serverId, playing, playing.copy())
+
+        assertThat(sessions.getByDiscordUserId("test")).isEqualTo(openSession)
+        verify { timerRepository wasNot called }
+    }
+
+    @Test
+    fun `An update that doesn't change the activity begins a session if there is none`() {
+        statefulGameTimer.changeActivity("test", serverId, playing, playing)
+
+        assertThat(openGame()).isEqualTo(playing)
+    }
+
+    @Test
+    fun `A game with no known earlier activity ends any open session before beginning`() {
+        every { timerRepository.saveTimeRecord(any()) } returns Unit
+        sessions.save(openSession)
+        val other = GameActivity("other")
+
+        statefulGameTimer.changeActivity("test", serverId, previous = null, current = other)
+
+        assertThat(openGame()).isEqualTo(other)
+        verify(exactly = 1) { timerRepository.saveTimeRecord(match { it.gameName == "game" }) }
+    }
+
+    @Test
+    fun `Not playing ends the session, whatever came before`() {
+        every { timerRepository.saveTimeRecord(any()) } returns Unit
+
+        listOf(playing, null).forEach { previous ->
+            sessions.save(openSession)
+            statefulGameTimer.changeActivity("test", serverId, previous, current = null)
+            assertThat(openGame()).isNull()
+        }
+        verify(exactly = 2) { timerRepository.saveTimeRecord(any()) }
+    }
+
+    @Test
+    fun `A change reported by another guild leaves the session alone`() {
+        sessions.save(openSession)
+
+        statefulGameTimer.changeActivity("test", "other", playing, GameActivity("other"))
+        statefulGameTimer.changeActivity("test", "other", playing, null)
+
+        assertThat(sessions.getByDiscordUserId("test")).isEqualTo(openSession)
+        verify { timerRepository wasNot called }
+    }
 }

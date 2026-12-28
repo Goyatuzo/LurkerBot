@@ -2,6 +2,7 @@ package com.lurkerbot.command
 
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlayingService
 import com.lurkerbot.discordUser.UserTracker
+import com.lurkerbot.discordUser.toUserInDiscord
 import dev.kord.core.behavior.interaction.respondEphemeral
 import dev.kord.core.entity.interaction.ApplicationCommandInteraction
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -23,7 +24,7 @@ class AddMe(
             // before tracking starts, or it would be saved with the opted-out time included.
             currentlyPlayingService.removeByUserId(user.id.toString())
         }
-        userTracker.addUser(user)
+        userTracker.addUser(user.toUserInDiscord())
 
         interaction.respondEphemeral {
             content = "You are now tracked as **${user.tag}**"
