@@ -11,8 +11,11 @@ import com.lurkerbot.core.page.PageService
 import com.lurkerbot.mongodb.currentlyPlaying.MongoCurrentlyPlayingRepository
 import com.lurkerbot.mongodb.discordUser.MongoDiscordUserRepository
 import com.lurkerbot.mongodb.gameTime.MongoTimerRepository
+import com.mongodb.ConnectionString
+import com.mongodb.MongoClientSettings
 import com.mongodb.kotlin.client.MongoClient
 import io.github.oshai.kotlinlogging.KotlinLoggingConfiguration
+import java.util.concurrent.TimeUnit
 
 class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")) {
     init {
@@ -22,7 +25,16 @@ class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")
         KotlinLoggingConfiguration.logStartupMessage = false
     }
 
-    private val mongoClient = MongoClient.create(connectionString)
+    // The driver waits forever for an answer unless told otherwise, and the bot handles one event
+    // at
+    // a time. A socketTimeoutMS in the connection string takes precedence.
+    private val mongoClient =
+        MongoClient.create(
+            MongoClientSettings.builder()
+                .applyToSocketSettings { it.readTimeout(30, TimeUnit.SECONDS) }
+                .applyConnectionString(ConnectionString(connectionString))
+                .build(),
+        )
     val timerRepository: TimerRepository = MongoTimerRepository(mongoClient)
     val userRepository: DiscordUserRepository = MongoDiscordUserRepository(mongoClient)
     val currentlyPlayingRepository: CurrentlyPlayingRepository =

@@ -17,10 +17,12 @@ import io.mockk.unmockkStatic
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.util.Date
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
@@ -211,6 +213,122 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
             .containsExactly(record("Drafting", start, start.plusHours(2)))
     }
 
+    @Test
+    fun `Changes in quick succession are recorded in order and only once`() = withBot {
+        loadServers()
+        runCommand("add-me")
+        reportPresence(game("Dota 2", "Drafting"))
+        now = start.plusHours(1)
+
+        val states = List(20) { "State $it" }
+        reportBurst(states, Random(1))
+        settle()
+        now = start.plusHours(2)
+        reportPresence()
+
+        assertRecorded(
+            record("Drafting", start, start.plusHours(1)),
+            record(states.last(), start.plusHours(1), start.plusHours(2)),
+        )
+    }
+
+    @Test
+    fun `A game that begins while the bot starts is recorded from when it began`() {
+        dependencies.userRepository.saveUserInDiscord(UserInDiscord("0", USER, "lurker"))
+
+        withBot {
+            loadServers {
+                now = start.plusHours(1)
+                listOf(SERVER_A, SERVER_B).forEach {
+                    discord.sendEvent(
+                        "PRESENCE_UPDATE",
+                        presence(USER, it, game("Dota 2", "Drafting")),
+                    )
+                }
+                // Plenty of time to handle it, but it has to wait for its turn
+                delay(300)
+                assertThat(rawCollection("currently_playing").countDocuments()).isEqualTo(0)
+                now = start.plusHours(2)
+            }
+            now = start.plusHours(3)
+            reportPresence()
+
+            assertRecorded(record("Drafting", start.plusHours(1), start.plusHours(3)))
+        }
+    }
+
+    /**
+     * Makes up what users and the bot do, and compares what is recorded with [ExpectedRecords].
+     * Each run tries something new. To repeat one that failed, use the seed in its message.
+     *
+     * The clock only moves between steps, and a command never overlaps a presence update.
+     */
+    @Test
+    fun `Made-up histories are recorded the way they were played`() {
+        repeat(8) { assertHistoryIsRecorded(seed = Random.nextInt()) }
+    }
+
+    private fun assertHistoryIsRecorded(seed: Int) {
+        val random = Random(seed)
+        val expected = ExpectedRecords(start)
+        val history = mutableListOf<Any>()
+        emptyDatabase()
+        now = start
+
+        repeat(3) {
+            history += "The bot starts"
+            withBot {
+                loadServers(game = expected.state?.let { game("Dota 2", it) })
+                expected.restart()
+                assertMatches(expected, seed, history)
+
+                random.nextSteps(15).forEach { step ->
+                    history += step
+                    perform(step, random)
+                    expected.apply(step)
+                    now = expected.now
+                    assertMatches(expected, seed, history)
+                }
+            }
+        }
+    }
+
+    private suspend fun Trial.perform(step: Step, random: Random) {
+        when (step) {
+            is Step.Wait -> {}
+            is Step.Play -> reportBurst(step.states, random)
+            is Step.PlayWhileDisconnected -> {
+                discord.requestReconnect()
+                reportBurst(step.states, random)
+                waitFor("the bot to resume its session") { discord.resumes.receive() }
+            }
+            Step.OptIn -> runCommand("add-me")
+            Step.OptOut -> runCommand("remove-me")
+        }
+        settle()
+    }
+
+    private fun assertMatches(expected: ExpectedRecords, seed: Int, history: List<Any>) {
+        val message = "seed $seed after:\n${history.joinToString("\n")}\n"
+        assertWithMessage("Finished sessions with $message")
+            .that(finishedSessions())
+            .containsExactlyElementsIn(
+                expected.finished.map { record(it.state, it.begin, it.end!!) },
+            )
+        assertWithMessage("Open session with $message")
+            .that(
+                rawCollection("currently_playing")
+                    .find()
+                    .map { listOf(it["userId"], it["gameState"], it["sessionBegin"]) }
+                    .toList(),
+            )
+            .containsExactlyElementsIn(
+                listOfNotNull(expected.open).map {
+                    listOf(USER, it.state, Date.from(it.begin.toInstant(ZoneOffset.UTC)))
+                },
+            )
+    }
+
     private fun assertGameInProgressIsRecorded(channelInServer: String) {
         dependencies.userRepository.saveUserInDiscord(UserInDiscord("0", USER, "lurker"))
         // Left behind by a bot that was stopped a day ago.
@@ -287,7 +405,7 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
     }
 
     /** A bot that is connected to [discord]. [identify] is what it logged in with. */
-    private class Trial(
+    private inner class Trial(
         val discord: FakeDiscord,
         val kord: Kord,
         val identify: JsonObject,
@@ -295,16 +413,21 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
         /** Kord's event listeners. Everything else it runs is the handling of one event. */
         private val listeners = kord.coroutineContext.job.children.toSet()
 
-        /** Loads both servers. In both, [USER] and someone who hasn't opted in play [game]. */
+        /**
+         * Loads both servers. In both, [USER] and someone who hasn't opted in play [game]. The bot
+         * is still going through its servers during [whileBotStarts].
+         */
         suspend fun loadServers(
             channel: String = channel(TEXT),
             game: String? = null,
+            whileBotStarts: suspend () -> Unit = {},
         ) {
             val playing = if (game == null) emptyMap() else mapOf(USER to game, STRANGER to game)
             discord.startSession(
                 listOf(SERVER_A, SERVER_B).associateWith { serverContents(it, channel, playing) },
             ) {
                 awaitKord()
+                whileBotStarts()
             }
             settle()
         }
@@ -322,6 +445,22 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
             }
         }
 
+        /** Reports all [states] at once. Each server's reports are in order, but not in step. */
+        suspend fun reportBurst(states: List<String?>, random: Random) {
+            val waiting = listOf(SERVER_A, SERVER_B).associateWith { ArrayDeque(states) }
+            repeat(states.size * waiting.size) {
+                val (server, reports) =
+                    waiting.entries.filter { it.value.isNotEmpty() }.random(random)
+                val activities = listOfNotNull(reports.removeFirst()?.let { game("Dota 2", it) })
+                listOf(USER, STRANGER).forEach {
+                    discord.sendEvent(
+                        "PRESENCE_UPDATE",
+                        presence(it, server, *activities.toTypedArray()),
+                    )
+                }
+            }
+        }
+
         /** Returns the text of the reply, which has to be one that only the user can see. */
         suspend fun runCommand(name: String, channel: String = channel(TEXT)): String {
             val id = newId()
@@ -336,11 +475,22 @@ class DiscordEndToEndTest : MongoIntegrationTest() {
 
         /** Waits until the bot has handled every presence sent so far. */
         suspend fun settle() {
-            // Kord starts the handlers in order, but they run side by side. The bot looks up
-            // users that Kord doesn't know, which shows that it has got to this one.
-            val unknownUser = newId()
-            discord.sendEvent("PRESENCE_UPDATE", presence(unknownUser, SERVER_A))
-            discord.awaitRequest("/users/$unknownUser")
+            // The bot handles presences in order, so it's done once it has recorded this one.
+            val last = UserInDiscord("0", newId(), "last")
+            dependencies.userRepository.saveUserInDiscord(last)
+            discord.sendEvent(
+                "PRESENCE_UPDATE",
+                presence(last.userId, SERVER_A, game("Dota 2", "Playing")),
+            )
+            waitFor("the bot to handle all presences") {
+                while (
+                    dependencies.currentlyPlayingRepository.getByDiscordUserId(last.userId) == null
+                ) {
+                    delay(2)
+                }
+            }
+            dependencies.currentlyPlayingRepository.removeByDiscordUserId(last.userId)
+            dependencies.userRepository.removeUserInDiscord(last)
             waitFor("the bot's event handlers") {
                 (kord.coroutineContext.job.children.toSet() - listeners).joinAll()
             }

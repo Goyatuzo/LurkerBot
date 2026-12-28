@@ -320,4 +320,22 @@ class TimerServiceTest {
         assertThat(sessions.getByDiscordUserId("test")).isEqualTo(openSession)
         verify { timerRepository wasNot called }
     }
+
+    @Test
+    fun `The old session ends and the new one begins when the change happened`() {
+        every { timerRepository.saveTimeRecord(any()) } returns Unit
+        sessions.save(openSession)
+        val changedAt = hourAgo.plusMinutes(10)
+
+        statefulGameTimer.changeActivity(
+            "test",
+            serverId,
+            playing,
+            GameActivity("other"),
+            changedAt,
+        )
+
+        verify(exactly = 1) { timerRepository.saveTimeRecord(match { it.sessionEnd == changedAt }) }
+        assertThat(sessions.getByDiscordUserId("test")!!.sessionBegin).isEqualTo(changedAt)
+    }
 }

@@ -58,7 +58,7 @@ Services report expected failures as `Result<T, DomainError>` from `com.michael-
 
 ### How a session is recorded
 
-1. `GameTimeTracker` (discord-bot) receives a `PresenceUpdateEvent`, ignores untracked users and bots, and picks the first activity of type `Game`. It converts what Kord reports to a `GameActivity` and passes the old and new one to `TimerService.changeActivity`. Kord's types stay in `discord-bot`; the rules below are in `plyd-core`.
+1. `runBot` handles `ReadyEvent` and `PresenceUpdateEvent` one at a time, in the order they arrive (`handleInOrder`). Don't use Kord's `on` for them: it runs handlers side by side, and overlapping updates save the same time twice. A slow handler holds up all later events, so don't make requests to Discord in it. Times are taken when an update arrives, not when it's handled. `GameTimeTracker` (discord-bot) receives a `PresenceUpdateEvent`, ignores untracked users, and picks the first activity of type `Game`. It converts what Kord reports to a `GameActivity` and passes the old and new one to `TimerService.changeActivity`. Kord's types stay in `discord-bot`; the rules below are in `plyd-core`.
 2. If the game stopped, or its name, details, state or asset text changed, `changeActivity` calls `endLogging`. If a game is active, it then calls `beginLogging`. One sitting therefore produces many `game_time` records, one per distinct presence state.
 3. `beginLogging` stores the open session in `currently_playing`. `endLogging` removes it and inserts a finished `TimeRecord` into `game_time`, dropping sessions shorter than 5 seconds.
 
@@ -93,6 +93,8 @@ Two modules have an `integrationTest` source set, which uses Testcontainers to r
 - `discord-bot`:
   - `SessionEndToEndTest` runs the bot's session code and the web app together, with mocks for Kord's events.
   - `DiscordEndToEndTest` runs the whole bot, with the real Kord, against `FakeDiscord`, a local HTTP and gateway server. What it sends was written from Discord's documentation, not recorded, so passing doesn't prove that the real Discord behaves the same. The tests have no way to reach the real Discord: the task sends every other HTTPS connection to a closed port.
+
+The generated histories in `DiscordEndToEndTest` use new random seeds on every run, so a failure can be an older bug that has nothing to do with the change being tested. The message has the seed to repeat it with.
 
 The two `discord-bot` tests share a classpath with the web app, so there Kord runs with the web app's newer Ktor and coroutines versions.
 

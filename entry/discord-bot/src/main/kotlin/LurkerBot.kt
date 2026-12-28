@@ -8,7 +8,6 @@ import com.lurkerbot.gameTime.GameTimeTracker
 import dev.kord.core.Kord
 import dev.kord.core.event.gateway.ReadyEvent
 import dev.kord.core.event.user.PresenceUpdateEvent
-import dev.kord.core.on
 import dev.kord.gateway.Intent
 import dev.kord.gateway.Intents
 import dev.kord.gateway.NON_PRIVILEGED
@@ -55,11 +54,15 @@ suspend fun runBot(
     RegisterCommands(client, userTracker, dependencies.currentlyPlayingService, environment)
         .initialize()
 
-    client.on<PresenceUpdateEvent> { gameTimeTracker.processEvent(this) }
-
-    client.on<ReadyEvent> {
-        userTracker.initialize()
-        gameTimeTracker.initialize(readyEvent = this)
+    // Sessions come out wrong if two of these overlap or change places.
+    client.events.handleInOrder(client) { event, arrivedAt ->
+        when (event) {
+            is ReadyEvent -> {
+                userTracker.initialize()
+                gameTimeTracker.initialize(event)
+            }
+            is PresenceUpdateEvent -> gameTimeTracker.processEvent(event, arrivedAt)
+        }
     }
 
     @OptIn(PrivilegedIntent::class)
