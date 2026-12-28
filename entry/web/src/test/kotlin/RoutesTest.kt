@@ -5,6 +5,8 @@ import com.github.michaelbull.result.Ok
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.core.currentlyPlaying.CurrentlyPlaying
 import com.lurkerbot.core.discordUser.UserInDiscord
+import com.lurkerbot.core.discordUser.UserService
+import com.lurkerbot.core.error.SeveralUsersFound
 import com.lurkerbot.core.error.UserNotFound
 import com.lurkerbot.core.gameTime.GameTimeService
 import com.lurkerbot.core.gameTime.TimeRecord
@@ -26,6 +28,7 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.config.MapApplicationConfig
@@ -46,6 +49,7 @@ class RoutesTest {
     private val pageService = mockk<PageService>()
     private val gameTimeService = mockk<GameTimeService>()
     private val timeSummaryService = mockk<TimeSummaryService>()
+    private val userService = mockk<UserService>()
 
     private val user = UserInDiscord(discriminator = "0042", userId = "1234", username = "lurker")
     private val gameTimeSum =
@@ -73,8 +77,8 @@ class RoutesTest {
             configureRouting()
             configureTemplating()
             configureSerialization()
-            configurePagesResource(pageService)
-            configureUserResource(gameTimeService)
+            configurePagesResource(pageService, userService)
+            configureUserResource(gameTimeService, userService)
             configureSiteStatisticsResource(timeSummaryService)
         }
         block()
@@ -118,6 +122,59 @@ class RoutesTest {
             "<title>Lurker</title>",
             "Track time played in a game and see stats.",
         )
+    }
+
+    @Test
+    fun `Searching for a user goes to their page`() = testRoutes {
+        every { userService.getUserByName("Lurker#0042") } returns Ok(user)
+        val client = createClient { followRedirects = false }
+
+        val response = client.get("/search?username=Lurker%230042")
+
+        assertThat(response.status).isEqualTo(HttpStatusCode.Found)
+        assertThat(response.headers[HttpHeaders.Location]).isEqualTo("/user/1234")
+    }
+
+    @Test
+    fun `A search without a single result says why and keeps what was typed`() = testRoutes {
+        every { userService.getUserByName("nobody") } returns Err(UserNotFound)
+        every { userService.getUserByName("lurker") } returns
+            Err(SeveralUsersFound(listOf(user, user.copy(userId = "5678"))))
+
+        val notFound = client.get("/search?username=nobody")
+        assertThat(notFound.status).isEqualTo(HttpStatusCode.NotFound)
+        assertThat(notFound.bodyAsText()).contains("No tracked user has this name.")
+        assertThat(notFound.bodyAsText()).contains("value=\"nobody\"")
+
+        val several = client.get("/search?username=lurker")
+        assertThat(several.status).isEqualTo(HttpStatusCode.NotFound)
+        assertThat(several.bodyAsText()).contains("Several users have this name")
+        assertThat(several.bodyAsText()).contains("""<a href="/user/1234">lurker#0042</a>""")
+        assertThat(several.bodyAsText()).contains("""<a href="/user/5678">lurker#0042</a>""")
+        assertThat(several.bodyAsText()).doesNotContain("No tracked user has this name.")
+    }
+
+    @Test
+    fun `What was typed can't add markup to the page`() = testRoutes {
+        every { userService.getUserByName(any()) } returns Err(UserNotFound)
+
+        val body = client.get("/search?username=%22%3E%3Cb%3Ehi").bodyAsText()
+
+        assertThat(body).contains("No tracked user has this name.")
+        assertThat(body).doesNotContain("<b>hi")
+        assertThat(body).doesNotContain("value=\"\">")
+    }
+
+    @Test
+    fun `The suggestions endpoint returns only names`() = testRoutes {
+        every { userService.suggestUsers("lu") } returns
+            listOf(user, UserInDiscord(discriminator = "0", userId = "5678", username = "lurky"))
+        every { userService.suggestUsers("same") } returns listOf(user, user.copy(userId = "5678"))
+        every { userService.suggestUsers("") } returns emptyList()
+
+        assertJson(client.get("/api/users?query=lu"), """["lurker#0042","lurky"]""")
+        assertJson(client.get("/api/users?query=same"), """["lurker#0042"]""")
+        assertJson(client.get("/api/users"), "[]")
     }
 
     @Test

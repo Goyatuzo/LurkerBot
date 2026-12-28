@@ -1,5 +1,6 @@
 package com.lurkerbot.web.routes
 
+import com.lurkerbot.core.discordUser.UserService
 import com.lurkerbot.core.gameTime.GameTimeService
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -7,8 +8,13 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import java.time.LocalDateTime
 
-fun Application.configureUserResource(gameTimeService: GameTimeService) {
+fun Application.configureUserResource(gameTimeService: GameTimeService, userService: UserService) {
     routing {
+        get("/api/users") {
+            val query = call.request.queryParameters["query"].orEmpty()
+            call.respond(userService.suggestUsers(query).map { it.displayName }.distinct())
+        }
+
         get("/api/user/{discordUserId}") {
             val discordUserId = call.parameters["discordUserId"]
 

@@ -6,12 +6,24 @@
 <h1 class="ui header" style="font-size: 4em;">Plyd</h1>
 <h2>Track time played in a game and see stats.</h2>
 
-<form class="box">
+<form class="box" action="/search">
     <div class="field">
         <label class="label" for="username">Username</label>
         <div class="control">
-            <input id="username" class="input" type="text" placeholder="Name#1234">
+            <input id="username" name="username" class="input" type="text" list="usernames"
+                   autocomplete="off" placeholder="Discord username" value="{{ username }}" required>
+            <datalist id="usernames"></datalist>
         </div>
+        {% if users is not empty %}
+        <p class="help">Several users have this name:</p>
+        <ul>
+            {% for user in users %}
+            <li><a href="/user/{{ user.userId }}">{{ user.displayName }}</a></li>
+            {% endfor %}
+        </ul>
+        {% elseif notFound is not null %}
+        <p class="help is-danger">No tracked user has this name.</p>
+        {% endif %}
     </div>
 
     <button class="button is-primary">Search</button>
@@ -24,4 +36,32 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script type="application/javascript">
+    const input = document.getElementById("username");
+    const suggestions = document.getElementById("usernames");
+    let timer;
+
+    async function suggest() {
+        const query = input.value;
+        const response = await fetch(`/api/users?query=${encodeURIComponent(query)}`);
+        const names = response.ok ? await response.json() : [];
+
+        // Answers can arrive out of order, so drop those for text that has changed since
+        if (query !== input.value) return;
+
+        suggestions.replaceChildren(...names.map((name) => {
+            const option = document.createElement("option");
+            option.value = name;
+            return option;
+        }));
+    }
+
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(suggest, 200);
+    });
+</script>
 {% endblock %}

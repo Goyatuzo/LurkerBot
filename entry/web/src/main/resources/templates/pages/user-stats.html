@@ -3,7 +3,7 @@
 {% block content %}
 
 <div class="box">
-    <h1 class="title">{{ user.userInfo.username + '#' + user.userInfo.discriminator }}</h1>
+    <h1 class="title">{{ user.userInfo.displayName }}</h1>
     {% if user.currentlyPlaying is not null %}
         <h3 class="subtitle">Currently playing {{ user.currentlyPlaying.gameName }}, {{ user.currentlyPlaying.gameState }}</h3>
     {% endif %}

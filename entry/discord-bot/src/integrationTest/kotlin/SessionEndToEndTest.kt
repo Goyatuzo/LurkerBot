@@ -218,6 +218,13 @@ class SessionEndToEndTest : MongoIntegrationTest() {
     }
 
     @Test
+    fun `The web app finds a user by name`() = testWebApp {
+        assertThat(client.get("/api/users?query=LUR").bodyAsText()).isEqualTo("[\"lurker#0042\"]")
+        assertThat(client.get("/search?username=Lurker").bodyAsText()).contains("lurker#0042")
+        assertThat(client.get("/search?username=lurk").status).isEqualTo(HttpStatusCode.NotFound)
+    }
+
+    @Test
     fun `The web app has no page for a user who never opted in`() = testWebApp {
         assertThat(client.get("/user/5678").status).isEqualTo(HttpStatusCode.NotFound)
     }
