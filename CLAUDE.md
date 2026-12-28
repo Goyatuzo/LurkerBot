@@ -27,6 +27,9 @@ The build uses JDK 25 (`jdk` in `gradle/libs.versions.toml`), which Gradle downl
 # Run the bot
 ./gradlew :entry:discord-bot:run
 
+# Create the indexes in the database at LURKER_BOT_DB, without starting the bot
+./gradlew :entry:discord-bot:migrate
+
 # Build it as a single jar, which needs Java 25 or later to run
 ./gradlew :entry:discord-bot:fatJar
 java -jar entry/discord-bot/build/libs/lurkerbot-bot-fat.jar
@@ -80,7 +83,8 @@ Both projects use the `lurker-bot` database. LurkerBot is the only writer; Lurke
 | `currently_playing` | `CurrentlyPlaying` | no |
 
 - The stored field names are strings in the `plyd-mongodb` repository files, in both the mapping functions and the queries. They match the Kotlin property names, but renaming a property doesn't rename the field. Changing a field name breaks LurkerSite and orphans existing documents, so make matching changes in both repositories.
-- The bot creates the indexes of `game_time` at startup (`GameTimeIndexes.kt`), including one that only LurkerSite's queries need. The first time, it doesn't record until they are built. Removing an index from the list doesn't drop it from existing databases.
+- The indexes of `game_time` are in `GameTimeIndexes.kt`, including one that only LurkerSite's queries need. The `migrate` command creates them; the bot doesn't check for them. Removing one from the list doesn't drop it from existing databases.
+- Changes to an existing database go in `PlydDependencies.migrateDatabase()`, not in the bot's startup. They run while the version before is still recording, and may run more than once.
 - Null properties are stored as nulls, not left out. Older documents may lack a nullable field, or have fields the models don't, such as `gameType`.
 - Timestamps are `LocalDateTime.now()`, and the driver stores that wall-clock value as if it were UTC, to the millisecond. LurkerSite also treats it as UTC, so the bot has to run with its time zone set to UTC for times to be correct.
 

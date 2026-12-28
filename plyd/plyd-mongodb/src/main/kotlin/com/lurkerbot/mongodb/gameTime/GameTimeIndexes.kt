@@ -22,20 +22,24 @@ private val gameTimeIndexes =
     )
 
 /**
- * Creates the indexes that `game_time` doesn't have yet, and waits until they are built.
+ * Creates the indexes that `game_time` doesn't have yet, and waits until they are built. The
+ * collection can be read and written meanwhile.
  *
- * Queries give the same results without them, only slower. So if MongoDB refuses one, for example
- * because the same index was made by hand under another name, that is logged and nothing fails.
+ * If MongoDB refuses one, for example because the same index was made by hand under another name,
+ * the others are still created before this fails.
  */
 fun createGameTimeIndexes(mongoClient: MongoClient) {
     val collection = mongoClient.getDatabase(DATABASE).getCollection<Document>("game_time")
 
-    logger.info { "Creating any missing game_time indexes" }
-    gameTimeIndexes.forEach { index ->
+    val failures = gameTimeIndexes.mapNotNull { index ->
         try {
-            collection.createIndex(index)
+            val name = collection.createIndex(index)
+            logger.info { "game_time has the index $name" }
+            null
         } catch (ex: MongoCommandException) {
-            logger.warn(ex) { "Couldn't create the game_time index ${index.toBsonDocument()}" }
+            logger.error { "Couldn't create the game_time index ${index.toBsonDocument()}" }
+            ex
         }
     }
+    failures.firstOrNull()?.let { throw it }
 }

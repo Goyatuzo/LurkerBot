@@ -2,6 +2,7 @@ package com.lurkerbot.mongodb.gameTime
 
 import com.google.common.truth.Truth.assertThat
 import com.lurkerbot.mongodb.MongoIntegrationTest
+import com.mongodb.MongoCommandException
 import com.mongodb.client.model.Aggregates.match
 import com.mongodb.client.model.Filters.and
 import com.mongodb.client.model.Filters.eq
@@ -10,6 +11,7 @@ import com.mongodb.client.model.IndexOptions
 import com.mongodb.client.model.Indexes.ascending
 import java.time.LocalDateTime
 import org.bson.Document
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class GameTimeIndexesTest : MongoIntegrationTest() {
@@ -98,11 +100,11 @@ class GameTimeIndexesTest : MongoIntegrationTest() {
     }
 
     @Test
-    fun `An index made by hand under another name doesn't stop the others`() {
+    fun `An index made by hand under another name is reported after creating the others`() {
         rawCollection("game_time")
             .createIndex(ascending("sessionEnd"), IndexOptions().name("by hand"))
 
-        createGameTimeIndexes(mongoClient)
+        assertThrows(MongoCommandException::class.java) { createGameTimeIndexes(mongoClient) }
 
         assertThat(indexNames())
             .containsExactly(

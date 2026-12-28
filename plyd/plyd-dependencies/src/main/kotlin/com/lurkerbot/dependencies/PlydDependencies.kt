@@ -44,8 +44,8 @@ class PlydDependencies(connectionString: String = System.getenv("LURKER_BOT_DB")
         )
 
     /**
-     * Sets up what the database needs for its queries to be fast. Only the bot calls this, because
-     * it is the only app that writes to the database.
+     * Changes a database made by an older version into what this version expects. Has to be safe to
+     * run again, and while the version before is still running.
      */
-    fun prepareDatabase() = createGameTimeIndexes(mongoClient)
+    fun migrateDatabase() = createGameTimeIndexes(mongoClient)
 }

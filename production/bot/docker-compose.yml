@@ -22,3 +22,15 @@ services:
       options:
         max-size: 10m
         max-file: "3"
+
+  # Brings the database up to date and exits: `docker compose run --rm migrate`. The profile keeps
+  # `up` from starting it. It names its own class, so that with an image from before migrations
+  # existed it fails, instead of starting a second bot.
+  migrate:
+    profiles: [migrate]
+    image: ghcr.io/goyatuzo/lurkerbot-bot:${LURKERBOT_TAG:-latest}
+    entrypoint: [java, -Duser.timezone=UTC, -cp, lurkerbot-bot.jar, com.lurkerbot.MigrateKt]
+    environment:
+      LURKER_BOT_DB: ${LURKER_BOT_DB:?set it in the .env file next to docker-compose.yml}
+    extra_hosts:
+      - host.docker.internal:host-gateway
