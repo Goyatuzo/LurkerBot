@@ -12,7 +12,7 @@ fun Application.configureUserResource(gameTimeService: GameTimeService, userServ
     routing {
         get("/api/users") {
             val query = call.request.queryParameters["query"].orEmpty()
-            call.respond(userService.suggestUsers(query).map { it.displayName })
+            call.respond(userService.suggestUsers(query).map { it.displayName }.distinct())
         }
 
         get("/api/user/{discordUserId}") {

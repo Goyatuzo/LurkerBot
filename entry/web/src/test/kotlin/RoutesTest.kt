@@ -138,7 +138,8 @@ class RoutesTest {
     @Test
     fun `A search without a single result says why and keeps what was typed`() = testRoutes {
         every { userService.getUserByName("nobody") } returns Err(UserNotFound)
-        every { userService.getUserByName("lurker") } returns Err(SeveralUsersFound)
+        every { userService.getUserByName("lurker") } returns
+            Err(SeveralUsersFound(listOf(user, user.copy(userId = "5678"))))
 
         val notFound = client.get("/search?username=nobody")
         assertThat(notFound.status).isEqualTo(HttpStatusCode.NotFound)
@@ -147,7 +148,10 @@ class RoutesTest {
 
         val several = client.get("/search?username=lurker")
         assertThat(several.status).isEqualTo(HttpStatusCode.NotFound)
-        assertThat(several.bodyAsText()).contains("Several users have this name.")
+        assertThat(several.bodyAsText()).contains("Several users have this name")
+        assertThat(several.bodyAsText()).contains("""<a href="/user/1234">lurker#0042</a>""")
+        assertThat(several.bodyAsText()).contains("""<a href="/user/5678">lurker#0042</a>""")
+        assertThat(several.bodyAsText()).doesNotContain("No tracked user has this name.")
     }
 
     @Test
@@ -165,9 +169,11 @@ class RoutesTest {
     fun `The suggestions endpoint returns only names`() = testRoutes {
         every { userService.suggestUsers("lu") } returns
             listOf(user, UserInDiscord(discriminator = "0", userId = "5678", username = "lurky"))
+        every { userService.suggestUsers("same") } returns listOf(user, user.copy(userId = "5678"))
         every { userService.suggestUsers("") } returns emptyList()
 
         assertJson(client.get("/api/users?query=lu"), """["lurker#0042","lurky"]""")
+        assertJson(client.get("/api/users?query=same"), """["lurker#0042"]""")
         assertJson(client.get("/api/users"), "[]")
     }
 

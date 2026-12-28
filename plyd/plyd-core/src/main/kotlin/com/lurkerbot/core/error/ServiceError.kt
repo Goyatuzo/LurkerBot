@@ -1,10 +1,11 @@
 package com.lurkerbot.core.error
 
+import com.lurkerbot.core.discordUser.UserInDiscord
 import com.lurkerbot.core.gameTime.TimeRecord
 
 object UserNotFound : DomainError()
 
-object SeveralUsersFound : DomainError()
+data class SeveralUsersFound(val users: List<UserInDiscord>) : DomainError()
 
 data class NeverStartedPlaying(val userId: String) : DomainError()
 

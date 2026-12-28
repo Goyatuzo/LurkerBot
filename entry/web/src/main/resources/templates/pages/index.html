@@ -14,8 +14,15 @@
                    autocomplete="off" placeholder="Discord username" value="{{ username }}" required>
             <datalist id="usernames"></datalist>
         </div>
-        {% if message is not null %}
-        <p class="help is-danger">{{ message }}</p>
+        {% if users is not empty %}
+        <p class="help">Several users have this name:</p>
+        <ul>
+            {% for user in users %}
+            <li><a href="/user/{{ user.userId }}">{{ user.displayName }}</a></li>
+            {% endfor %}
+        </ul>
+        {% elseif notFound is not null %}
+        <p class="help is-danger">No tracked user has this name.</p>
         {% endif %}
     </div>
 

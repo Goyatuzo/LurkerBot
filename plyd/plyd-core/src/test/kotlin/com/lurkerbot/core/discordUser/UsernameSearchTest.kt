@@ -42,7 +42,7 @@ class UsernameSearchTest {
     fun `The number of suggestions is limited`() {
         val users = (10..30).map { user("lurker$it") }
 
-        assertThat(UsernameSearch("lurker").suggest(users)).isEqualTo(users.take(10))
+        assertThat(UsernameSearch("lurker").suggest(users.reversed())).isEqualTo(users.take(10))
     }
 
     @Test
@@ -58,7 +58,17 @@ class UsernameSearchTest {
     fun `The discriminator can be left out if only one user has the name`() {
         assertThat(UsernameSearch("lurker").identify(listOf(oldLurker))).isEqualTo(Ok(oldLurker))
         assertThat(UsernameSearch("lurker").identify(listOf(oldLurker, otherOldLurker)))
-            .isEqualTo(Err(SeveralUsersFound))
+            .isEqualTo(Err(SeveralUsersFound(listOf(oldLurker, otherOldLurker))))
+    }
+
+    @Test
+    fun `A name typed with the 0 that Discord gives newer accounts is found`() {
+        val users = listOf(oldLurker, lurker)
+
+        assertThat(UsernameSearch("lurker#0").suggest(users)).contains(lurker)
+        assertThat(UsernameSearch("Lurker#0").identify(users)).isEqualTo(Ok(lurker))
+        assertThat(UsernameSearch("lurker#0").identify(listOf(oldLurker)))
+            .isEqualTo(Err(UserNotFound))
     }
 
     @Test

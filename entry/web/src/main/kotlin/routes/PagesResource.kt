@@ -22,17 +22,12 @@ fun Application.configurePagesResource(pageService: PageService, userService: Us
                 .mapBoth(
                     { call.respondRedirect("/user/${it.userId}") },
                     { error ->
-                        val message =
-                            if (error == SeveralUsersFound) {
-                                "Several users have this name. Add # and the number after it."
-                            } else {
-                                "No tracked user has this name."
-                            }
+                        val users = (error as? SeveralUsersFound)?.users.orEmpty()
                         call.respond(
                             HttpStatusCode.NotFound,
                             PebbleContent(
                                 "pages/index.html",
-                                mapOf("username" to username, "message" to message),
+                                mapOf("username" to username, "notFound" to true, "users" to users),
                             ),
                         )
                     },

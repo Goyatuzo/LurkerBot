@@ -20,7 +20,7 @@ class UsernameSearch(input: String) {
     /** The users to suggest out of [candidates], in the order to show them. */
     fun suggest(candidates: List<UserInDiscord>): List<UserInDiscord> =
         candidates
-            .filter { it.displayName.startsWith(text, ignoreCase = true) }
+            .filter { it.tag.startsWith(text, ignoreCase = true) }
             .sortedBy { it.displayName.lowercase() }
             .take(MAX_SUGGESTIONS)
 
@@ -30,6 +30,7 @@ class UsernameSearch(input: String) {
             listOf<(UserInDiscord) -> Boolean>(
                     { it.displayName == text },
                     { it.displayName.equals(text, ignoreCase = true) },
+                    { it.tag.equals(text, ignoreCase = true) },
                     { it.username.equals(text, ignoreCase = true) },
                 )
                 .map(candidates::filter)
@@ -39,7 +40,7 @@ class UsernameSearch(input: String) {
         return when (matches.size) {
             0 -> Err(UserNotFound)
             1 -> Ok(matches.single())
-            else -> Err(SeveralUsersFound)
+            else -> Err(SeveralUsersFound(matches))
         }
     }
 
